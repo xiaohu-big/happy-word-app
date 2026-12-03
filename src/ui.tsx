@@ -1,0 +1,71 @@
+import type { LucideIcon } from "lucide-react"
+import { ChevronLeft, X } from "lucide-react"
+import type { ReactNode } from "react"
+
+export function BrandMark({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={`brand-mark ${compact ? "brand-mark--compact" : ""}`}>
+      <svg viewBox="0 0 128 128" aria-hidden="true">
+        <rect width="128" height="128" rx="28" fill="#f6c453" />
+        <path d="M29 34c12-5 24-4 35 3v58c-11-7-23-8-35-3V34Z" fill="#fffaf0" stroke="#263238" strokeWidth="5" strokeLinejoin="round" />
+        <path d="M99 34c-12-5-24-4-35 3v58c11-7 23-8 35-3V34Z" fill="#fffaf0" stroke="#263238" strokeWidth="5" strokeLinejoin="round" />
+        <path d="M64 37v58" stroke="#263238" strokeWidth="5" />
+        <path d="M42 54h12M42 66h12M75 54h11M75 66h11" stroke="#98a66d" strokeWidth="5" strokeLinecap="round" />
+        <circle cx="91" cy="29" r="11" fill="#e66b4f" stroke="#263238" strokeWidth="4" />
+      </svg>
+      {!compact && <span>词汇冒险</span>}
+    </div>
+  )
+}
+
+export function PageHeader({ title, description, onBack, action }: { title: string; description?: string; onBack?: () => void; action?: ReactNode }) {
+  return (
+    <header className="page-header">
+      <div className="page-header__row">
+        {onBack && <button className="icon-button" onClick={onBack} aria-label="返回"><ChevronLeft size={20} /></button>}
+        <div className="page-header__copy">
+          <h1>{title}</h1>
+          {description && <p>{description}</p>}
+        </div>
+        {action}
+      </div>
+    </header>
+  )
+}
+
+export function Modal({ title, children, onClose, footer, tone = "paper" }: { title: string; children: ReactNode; onClose?: () => void; footer?: ReactNode; tone?: "paper" | "reward" | "danger" }) {
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.() }}>
+      <section className={`modal modal--${tone}`} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="modal__top">
+          <h2>{title}</h2>
+          {onClose && <button className="icon-button" onClick={onClose} aria-label="关闭"><X size={19} /></button>}
+        </div>
+        <div className="modal__body">{children}</div>
+        {footer && <footer className="modal__footer">{footer}</footer>}
+      </section>
+    </div>
+  )
+}
+
+export function PrimaryButton({ children, icon: Icon, onClick, disabled, type = "button", full = false }: { children: ReactNode; icon?: LucideIcon; onClick?: () => void; disabled?: boolean; type?: "button" | "submit"; full?: boolean }) {
+  return <button className={`primary-button ${full ? "primary-button--full" : ""}`} type={type} onClick={onClick} disabled={disabled}>{Icon && <Icon size={18} />}{children}</button>
+}
+
+export function SecondaryButton({ children, icon: Icon, onClick, disabled, type = "button", full = false }: { children: ReactNode; icon?: LucideIcon; onClick?: () => void; disabled?: boolean; type?: "button" | "submit"; full?: boolean }) {
+  return <button className={`secondary-button ${full ? "secondary-button--full" : ""}`} type={type} onClick={onClick} disabled={disabled}>{Icon && <Icon size={18} />}{children}</button>
+}
+
+export function ProgressBar({ value, label }: { value: number; label?: string }) {
+  const safe = Math.max(0, Math.min(100, value))
+  return (
+    <div className="progress-wrap" aria-label={label || "进度"}>
+      <div className="progress-track"><div className="progress-fill" style={{ width: `${safe}%` }} /></div>
+      {label && <span>{label}</span>}
+    </div>
+  )
+}
+
+export function EmptyState({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
+  return <div className="empty-state"><Icon size={28} /><strong>{title}</strong><p>{text}</p></div>
+}

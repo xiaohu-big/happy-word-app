@@ -1,0 +1,35 @@
+{
+  "name": "happy-word",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "dictionary": "python scripts/build-wordbanks.py",
+    "check": "tsc -b"
+  },
+  "dependencies": {
+    "@emailjs/browser": "^5.0.3",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@types/node": "^22.10.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^5.4.21",
+    "vite-plugin-pwa": "^0.21.1"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "overrides": {
+    "workbox-build": "7.3.0",
+    "workbox-window": "7.3.0"
+  }
+}

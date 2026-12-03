@@ -1,0 +1,35 @@
+{
+  "generatedAt": "2026-12-03",
+  "source": "ECDICT + Gaokao/CET/TEM8 word datasets",
+  "banks": {
+    "gaokao": {
+      "title": "高考英语 3500",
+      "short": "高考",
+      "file": "words-gaokao.json",
+      "count": 3665
+    },
+    "cet4": {
+      "title": "大学英语四级",
+      "short": "四级",
+      "file": "words-cet4.json",
+      "count": 4543
+    },
+    "cet6": {
+      "title": "大学英语六级",
+      "short": "六级",
+      "file": "words-cet6.json",
+      "count": 2973
+    },
+    "tem8": {
+      "title": "英语专业八级",
+      "short": "专八",
+      "file": "words-tem8.json",
+      "count": 12410
+    }
+  },
+  "all": {
+    "title": "综合挑战",
+    "short": "综合",
+    "count": 13205
+  }
+}

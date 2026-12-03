@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.tmp-ecdict/
+.tmp-words-full/
+.tmp-gitee/
+.tmp-pages/
+*.tgz
+*.zip
+*.log
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
+.DS_Store
