@@ -52,9 +52,11 @@ npm run build
 
 Gitee 源码仓库：<https://gitee.com/xiaohuya1/happy-word>
 
-Gitee Pages 服务已经下线。线上站点由 GitHub Actions 从 Gitee 拉取源码，构建后发布到 GitHub Pages：
+Gitee Pages 服务已经下线。主访问地址由 GitHub Actions 从 Gitee 拉取源码，构建后发布到独立 GitHub Pages 仓库：
 
-<https://xiaohu-big.github.io/happy-word/>
+<https://xiaohu-big.github.io/happy-word-app/>
+
+旧地址 <https://xiaohu-big.github.io/happy-word/> 保留给已经安装的版本使用。
 
 GitHub 工作流文件为 `.github/workflows/deploy.yml`。首次配置 GitHub Pages
 发布源时，可在已登录 GitHub CLI 的 Windows 环境运行

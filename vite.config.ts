@@ -5,11 +5,12 @@ import { VitePWA } from "vite-plugin-pwa"
 const buildId =
   process.env.VITE_BUILD_ID?.trim() ||
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+const githubRepositoryName = process.env.GITHUB_REPOSITORY?.split("/")[1]
 
 export default defineConfig({
   base:
     process.env.GITHUB_ACTIONS || process.env.GITEE_PAGES
-      ? "/happy-word/"
+      ? `/${githubRepositoryName || "happy-word"}/`
       : "/",
   define: {
     __BUILD_ID__: JSON.stringify(buildId),
