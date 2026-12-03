@@ -1,0 +1,149 @@
+{
+  "notice": "安徽地区常用人教版教材。初中词表为经典版 Go for it!，高中词表为人教版 2019 版；新版初中正在各地分批替换。",
+  "books": [
+    {
+      "id": "pep-junior-g7-s1",
+      "title": "人教版初中英语 · 七年级上册",
+      "shortTitle": "七年级上册",
+      "stage": "junior",
+      "edition": "人教版经典版 Go for it!",
+      "file": "pep-junior-g7-s1.json",
+      "cover": "covers/n7a.jpg",
+      "words": 432,
+      "units": 9,
+      "sourcePage": "http://www.dzkbw.com/books/rjb/yingyu/xc7s/"
+    },
+    {
+      "id": "pep-junior-g7-s2",
+      "title": "人教版初中英语 · 七年级下册",
+      "shortTitle": "七年级下册",
+      "stage": "junior",
+      "edition": "人教版经典版 Go for it!",
+      "file": "pep-junior-g7-s2.json",
+      "cover": "covers/n7b.jpg",
+      "words": 536,
+      "units": 9,
+      "sourcePage": "http://www.dzkbw.com/books/rjb/yingyu/xc7x/"
+    },
+    {
+      "id": "pep-junior-g8-s1",
+      "title": "人教版初中英语 · 八年级上册",
+      "shortTitle": "八年级上册",
+      "stage": "junior",
+      "edition": "人教版经典版 Go for it!",
+      "file": "pep-junior-g8-s1.json",
+      "cover": "covers/n8a.jpg",
+      "words": 463,
+      "units": 10,
+      "sourcePage": "http://www.dzkbw.com/books/rjb/yingyu/xc8s/"
+    },
+    {
+      "id": "pep-junior-g8-s2",
+      "title": "人教版初中英语 · 八年级下册",
+      "shortTitle": "八年级下册",
+      "stage": "junior",
+      "edition": "人教版经典版 Go for it!",
+      "file": "pep-junior-g8-s2.json",
+      "cover": "covers/n8b.jpg",
+      "words": 540,
+      "units": 10,
+      "sourcePage": "http://www.dzkbw.com/books/rjb/yingyu/xc8x/"
+    },
+    {
+      "id": "pep-junior-g9",
+      "title": "人教版初中英语 · 九年级全一册",
+      "shortTitle": "九年级全一册",
+      "stage": "junior",
+      "edition": "人教版经典版 Go for it!",
+      "file": "pep-junior-g9.json",
+      "cover": "covers/n9.jpg",
+      "words": 671,
+      "units": 14,
+      "sourcePage": "https://www.szxuexiao.com/"
+    },
+    {
+      "id": "pep2019-compulsory-1",
+      "title": "人教版高中英语（2019）· 必修第一册",
+      "shortTitle": "必修第一册",
+      "stage": "senior",
+      "edition": "人教版高中英语 2019",
+      "file": "pep2019-compulsory-1.json",
+      "cover": "covers/g1.jpg",
+      "words": 387,
+      "units": 6,
+      "sourcePage": "http://www.dzkbw.com/books/rjb/yingyu/gzbxd1c/"
+    },
+    {
+      "id": "pep2019-compulsory-2",
+      "title": "人教版高中英语（2019）· 必修第二册",
+      "shortTitle": "必修第二册",
+      "stage": "senior",
+      "edition": "人教版高中英语 2019",
+      "file": "pep2019-compulsory-2.json",
+      "cover": "covers/g2.jpg",
+      "words": 407,
+      "units": 5,
+      "sourcePage": "http://www.dzkbw.com/books/rjb/yingyu/gzbxd2c/"
+    },
+    {
+      "id": "pep2019-compulsory-3",
+      "title": "人教版高中英语（2019）· 必修第三册",
+      "shortTitle": "必修第三册",
+      "stage": "senior",
+      "edition": "人教版高中英语 2019",
+      "file": "pep2019-compulsory-3.json",
+      "cover": "covers/g3.jpg",
+      "words": 471,
+      "units": 5,
+      "sourcePage": "http://www.dzkbw.com/books/rjb/yingyu/gzbxd3c/"
+    },
+    {
+      "id": "pep2019-optional-1",
+      "title": "人教版高中英语（2019）· 选择性必修第一册",
+      "shortTitle": "选择性必修一",
+      "stage": "senior",
+      "edition": "人教版高中英语 2019",
+      "file": "pep2019-optional-1.json",
+      "cover": "covers/gs1.jpg",
+      "words": 379,
+      "units": 5,
+      "sourcePage": "http://www.dzkbw.com/books/rjb/yingyu/gzxzxbxd1c/"
+    },
+    {
+      "id": "pep2019-optional-2",
+      "title": "人教版高中英语（2019）· 选择性必修第二册",
+      "shortTitle": "选择性必修二",
+      "stage": "senior",
+      "edition": "人教版高中英语 2019",
+      "file": "pep2019-optional-2.json",
+      "cover": "covers/gs2.jpg",
+      "words": 382,
+      "units": 5,
+      "sourcePage": "http://www.dzkbw.com/books/rjb/yingyu/gzxzxbxd2c/"
+    },
+    {
+      "id": "pep2019-optional-3",
+      "title": "人教版高中英语（2019）· 选择性必修第三册",
+      "shortTitle": "选择性必修三",
+      "stage": "senior",
+      "edition": "人教版高中英语 2019",
+      "file": "pep2019-optional-3.json",
+      "cover": "covers/gs3.jpg",
+      "words": 357,
+      "units": 5,
+      "sourcePage": "http://www.dzkbw.com/books/rjb/yingyu/gzxzxbxd3c/"
+    },
+    {
+      "id": "pep2019-optional-4",
+      "title": "人教版高中英语（2019）· 选择性必修第四册",
+      "shortTitle": "选择性必修四",
+      "stage": "senior",
+      "edition": "人教版高中英语 2019",
+      "file": "pep2019-optional-4.json",
+      "cover": "covers/gs4.jpg",
+      "words": 348,
+      "units": 5,
+      "sourcePage": "http://www.dzkbw.com/books/rjb/yingyu/gzxzxbxd4c/"
+    }
+  ]
+}

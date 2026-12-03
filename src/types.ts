@@ -8,6 +8,8 @@ export type Screen =
   | "review"
   | "summary"
   | "daily"
+  | "wordList"
+  | "bookshelf"
   | "rewards"
   | "calendar"
   | "records"
@@ -35,6 +37,47 @@ export interface Manifest {
   source: string
   banks: Record<Exclude<BankKey, "all">, BankMeta>
   all: BankMeta
+}
+
+export type TextbookStage = "junior" | "senior"
+
+export interface TextbookWord {
+  en: string
+  zh: string
+  phonetic?: string
+}
+
+export interface TextbookUnit {
+  id: string
+  title: string
+  words: TextbookWord[]
+}
+
+export interface TextbookBook {
+  id: string
+  title: string
+  stage: TextbookStage
+  edition: string
+  source?: string
+  units: TextbookUnit[]
+}
+
+export interface TextbookIndexBook {
+  id: string
+  title: string
+  shortTitle: string
+  stage: TextbookStage
+  edition: string
+  file: string
+  cover: string
+  words: number
+  units: number
+  sourcePage: string
+}
+
+export interface TextbookIndex {
+  notice: string
+  books: TextbookIndexBook[]
 }
 
 export interface RewardMilestone {

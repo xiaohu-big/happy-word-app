@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BookCheck,
   BookOpen,
+  BookText,
   CalendarDays,
   Camera,
   Check,
@@ -17,10 +18,14 @@ import {
   Gift,
   Headphones,
   KeyRound,
+  Library,
+  List,
   LoaderCircle,
   LockKeyhole,
   LogOut,
   RotateCcw,
+  Search,
+  School,
   SkipForward,
   Sparkles,
   Trophy,
@@ -41,6 +46,7 @@ import {
   dateFromKey,
   todayKey,
 } from "./state"
+import { loadBookshelfIndex, loadTextbook } from "./bookshelf"
 import type {
   AbilityKey,
   BankKey,
@@ -51,6 +57,11 @@ import type {
   PronunciationAccent,
   RewardRecord,
   Screen,
+  TextbookBook,
+  TextbookIndex,
+  TextbookIndexBook,
+  TextbookStage,
+  TextbookUnit,
   TrainingSession,
   UserAccount,
   Word,
@@ -64,6 +75,7 @@ import {
   isDue,
   normalizeWordProgress,
   wordKey,
+  wordIdentityFromProgressKey,
 } from "./words"
 import { lunarDateLabels } from "./lunar"
 import type { LunarDateLabel } from "./lunar"
@@ -90,6 +102,7 @@ const bankColors: Record<BankKey, string> = {
   tem8: "coral",
   all: "ink",
 }
+const bankEntries: BankKey[] = [...bankKeys, "all"]
 const weekdays = ["一", "二", "三", "四", "五", "六", "日"]
 
 function PronunciationButton({
@@ -387,6 +400,8 @@ export function HomeScreen({
   onReview,
   onNavigate,
   onBank,
+  onViewBank,
+  onOpenBookshelf,
 }: {
   user: UserAccount
   learning: LearningData
@@ -403,6 +418,8 @@ export function HomeScreen({
   onReview: () => void
   onNavigate: (screen: Screen) => void
   onBank: (bank: BankKey) => void
+  onViewBank: (bank: BankKey) => void
+  onOpenBookshelf: () => void
 }) {
   const today = todayKey()
   const todayStat = learning.dailyStats[today]
@@ -578,47 +595,59 @@ export function HomeScreen({
           </small>
         </div>
         <div className="bank-grid">
-          {bankKeys.map((key) => {
-            const meta = manifest.banks[key]
+          {bankEntries.map((key) => {
+            const meta = key === "all" ? manifest.all : manifest.banks[key]
             return (
-              <button
+              <div
                 key={key}
                 className={`bank-card bank-card--${bankColors[key]} ${
                   learning.bank === key ? "selected" : ""
                 }`}
-                onClick={() => onBank(key)}
-                type="button"
-                aria-pressed={learning.bank === key}
               >
-                <span className="bank-card__dot" />
-                <span className="bank-card__copy">
-                  <strong>{meta.short}</strong>
-                  <small>{meta.count.toLocaleString()} 词</small>
-                </span>
-                {learning.bank === key && (
-                  <span className="bank-card__current">当前</span>
-                )}
-              </button>
+                <button
+                  className="bank-card__select"
+                  onClick={() => onBank(key)}
+                  type="button"
+                  aria-pressed={learning.bank === key}
+                  aria-label={`选择${meta.title}`}
+                >
+                  <span className="bank-card__dot" />
+                  <span className="bank-card__copy">
+                    <strong>{meta.short}</strong>
+                    <small>{meta.count.toLocaleString()} 词</small>
+                  </span>
+                  {learning.bank === key && (
+                    <span className="bank-card__current">当前</span>
+                  )}
+                </button>
+                <button
+                  className="bank-card__view"
+                  onClick={() => onViewBank(key)}
+                  type="button"
+                  aria-label={`查看${meta.title}词汇表`}
+                  title={`查看${meta.title}词汇表`}
+                >
+                  <List size={14} />
+                  <span>词表</span>
+                </button>
+              </div>
             )
           })}
-          <button
-            className={`bank-card bank-card--${bankColors.all} ${
-              learning.bank === "all" ? "selected" : ""
-            }`}
-            onClick={() => onBank("all")}
-            type="button"
-            aria-pressed={learning.bank === "all"}
-          >
-            <span className="bank-card__dot" />
-            <span className="bank-card__copy">
-              <strong>综合</strong>
-              <small>{manifest.all.count.toLocaleString()} 词</small>
-            </span>
-            {learning.bank === "all" && (
-              <span className="bank-card__current">当前</span>
-            )}
-          </button>
         </div>
+        <button
+          className="bookshelf-entry"
+          onClick={onOpenBookshelf}
+          type="button"
+        >
+          <span className="bookshelf-entry__icon">
+            <Library size={20} />
+          </span>
+          <span>
+            <strong>教材书架</strong>
+            <small>人教版初中经典版 + 高中 2019 · 按单元看词</small>
+          </span>
+          <ChevronRight size={18} />
+        </button>
       </section>
 
       <button
@@ -645,6 +674,495 @@ export function HomeScreen({
         今日累计新记住 {todayStat?.newWords || 0} 个单词 ·{" "}
         {learning.records.length} 份奖励记录
       </p>
+    </div>
+  )
+}
+
+export function VocabularyScreen({
+  title,
+  bank,
+  words,
+  learning,
+  accent,
+  onBack,
+}: {
+  title: string
+  bank: BankKey
+  words: Word[]
+  learning: LearningData
+  accent: PronunciationAccent
+  onBack: () => void
+}) {
+  const [query, setQuery] = useState("")
+  const [filter, setFilter] = useState<"all" | "learned" | "unlearned">("all")
+  const [visibleCount, setVisibleCount] = useState(80)
+  const learnedKeys = useMemo(() => new Set(learning.learned), [learning.learned])
+  const learnedIdentities = useMemo(
+    () => new Set(learning.learned.map(wordIdentityFromProgressKey)),
+    [learning.learned],
+  )
+  const isLearned = (word: Word) =>
+    bank === "all"
+      ? learnedIdentities.has(wordIdentityFromProgressKey(word.word))
+      : learnedKeys.has(wordKey(bank, word.word))
+  const filteredWords = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase("en-US")
+    return words.filter((word) => {
+      const learned = isLearned(word)
+      if (filter === "learned" && !learned) return false
+      if (filter === "unlearned" && learned) return false
+      if (!normalizedQuery) return true
+      return `${word.word} ${word.meaning}`
+        .toLocaleLowerCase("en-US")
+        .includes(normalizedQuery)
+    })
+    // isLearned depends only on the memoized learning sets above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [words, query, filter, bank, learnedKeys, learnedIdentities])
+  const learnedCount = useMemo(
+    () => words.reduce((count, word) => count + (isLearned(word) ? 1 : 0), 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [words, bank, learnedKeys, learnedIdentities],
+  )
+
+  useEffect(() => {
+    setVisibleCount(80)
+  }, [query, filter, bank])
+
+  const visibleWords = filteredWords.slice(0, visibleCount)
+
+  return (
+    <div className="screen screen--vocabulary">
+      <PageHeader
+        title="词汇表"
+        description={`${title} · ${words.length.toLocaleString()} 个词 · 已掌握 ${learnedCount.toLocaleString()}`}
+        onBack={onBack}
+        action={<List size={22} />}
+      />
+
+      <section className="vocabulary-toolbar" aria-label="筛选词汇">
+        <label className="vocabulary-search">
+          <Search size={17} />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="搜索英文或中文释义"
+            aria-label="搜索词汇"
+          />
+        </label>
+        <div className="vocabulary-filters" role="group" aria-label="掌握状态">
+          {[
+            ["all", "全部"],
+            ["learned", "已掌握"],
+            ["unlearned", "待学习"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              className={filter === value ? "active" : ""}
+              onClick={() => setFilter(value as typeof filter)}
+              type="button"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="vocabulary-result-bar">
+        <span>{filteredWords.length.toLocaleString()} 条结果</span>
+        <small>浏览词表不会改变学习进度</small>
+      </div>
+
+      {visibleWords.length ? (
+        <ol className="vocabulary-list">
+          {visibleWords.map((word) => {
+            const learned = isLearned(word)
+            return (
+              <li key={word.word} className="vocabulary-row">
+                <div className="vocabulary-row__main">
+                  <div className="vocabulary-row__word">
+                    <strong>{word.word}</strong>
+                    <PronunciationButton
+                      word={word.word}
+                      accent={accent}
+                      iconSize={17}
+                    />
+                  </div>
+                  {word.phonetic && (
+                    <span className="phonetic">{word.phonetic}</span>
+                  )}
+                  <p>{word.meaning}</p>
+                </div>
+                <span
+                  className={`vocabulary-status ${
+                    learned ? "vocabulary-status--learned" : ""
+                  }`}
+                >
+                  {learned ? "已掌握" : "待学习"}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+      ) : (
+        <EmptyState
+          icon={Search}
+          title="没有找到匹配单词"
+          text="换一个关键词，或切换到其他掌握状态。"
+        />
+      )}
+
+      {visibleCount < filteredWords.length && (
+        <button
+          className="vocabulary-load-more"
+          onClick={() => setVisibleCount((count) => count + 80)}
+          type="button"
+        >
+          再显示 80 词
+          <ChevronRight size={17} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+function TextbookCover({
+  entry,
+  className = "textbook-cover",
+}: {
+  entry: TextbookIndexBook
+  className?: string
+}) {
+  const [failed, setFailed] = useState(false)
+  const src = `${import.meta.env.BASE_URL}${entry.cover}`
+
+  return (
+    <span className={`${className} ${failed ? "textbook-cover--fallback" : ""}`}>
+      {failed ? (
+        <>
+          <BookOpen size={27} />
+          <small>{entry.shortTitle}</small>
+        </>
+      ) : (
+        <img
+          src={src}
+          alt={`${entry.title}封面`}
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
+  )
+}
+
+export function BookshelfScreen({
+  accent,
+  onBack,
+}: {
+  accent: PronunciationAccent
+  onBack: () => void
+}) {
+  const [index, setIndex] = useState<TextbookIndex | null>(null)
+  const [stage, setStage] = useState<TextbookStage>("junior")
+  const [activeEntry, setActiveEntry] = useState<TextbookIndexBook | null>(null)
+  const [book, setBook] = useState<TextbookBook | null>(null)
+  const [unit, setUnit] = useState<TextbookUnit | null>(null)
+  const [unitQuery, setUnitQuery] = useState("")
+  const [loadingBook, setLoadingBook] = useState(false)
+  const [error, setError] = useState("")
+  const [loadAttempt, setLoadAttempt] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    setError("")
+    loadBookshelfIndex()
+      .then((loaded) => {
+        if (!cancelled) setIndex(loaded)
+      })
+      .catch((loadError) => {
+        if (!cancelled) {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "教材书架加载失败",
+          )
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [loadAttempt])
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [activeEntry?.id, unit?.id])
+
+  const books = useMemo(
+    () => (index?.books || []).filter((entry) => entry.stage === stage),
+    [index, stage],
+  )
+  const unitWords = useMemo(() => {
+    const normalizedQuery = unitQuery.trim().toLocaleLowerCase("en-US")
+    return (unit?.words || []).filter(
+      (word) =>
+        !normalizedQuery ||
+        `${word.en} ${word.zh}`
+          .toLocaleLowerCase("en-US")
+          .includes(normalizedQuery),
+    )
+  }, [unit, unitQuery])
+
+  const openBook = async (entry: TextbookIndexBook) => {
+    setActiveEntry(entry)
+    setBook(null)
+    setUnit(null)
+    setLoadingBook(true)
+    setError("")
+    try {
+      const loaded = await loadTextbook(entry)
+      setBook(loaded)
+    } catch (loadError) {
+      setError(
+        loadError instanceof Error ? loadError.message : "教材词表加载失败",
+      )
+    } finally {
+      setLoadingBook(false)
+    }
+  }
+
+  const backFromBook = () => {
+    setActiveEntry(null)
+    setBook(null)
+    setUnit(null)
+    setError("")
+  }
+
+  if (unit && activeEntry && book) {
+    return (
+      <div className="screen screen--bookshelf">
+        <PageHeader
+          title={unit.title}
+          description={`${activeEntry.shortTitle} · ${book.edition} · ${unit.words.length} 个词`}
+          onBack={() => {
+            setUnit(null)
+            setUnitQuery("")
+          }}
+          action={<BookText size={22} />}
+        />
+
+        <section className="unit-vocabulary-head">
+          <div>
+            <span className="eyebrow">单元词汇</span>
+            <strong>{unit.title}</strong>
+            <small>{unit.words.length} 个词条</small>
+          </div>
+          <label className="vocabulary-search">
+            <Search size={17} />
+            <input
+              value={unitQuery}
+              onChange={(event) => setUnitQuery(event.target.value)}
+              placeholder="在本单元中搜索"
+              aria-label="搜索当前单元词汇"
+            />
+          </label>
+        </section>
+
+        {unitWords.length ? (
+          <ol className="textbook-word-list">
+            {unitWords.map((word, wordIndex) => (
+              <li key={`${word.en}-${wordIndex}`} className="textbook-word-row">
+                <span className="textbook-word-row__index">
+                  {String(wordIndex + 1).padStart(2, "0")}
+                </span>
+                <div>
+                  <div className="textbook-word-row__title">
+                    <strong>{word.en}</strong>
+                    <PronunciationButton
+                      word={word.en}
+                      accent={accent}
+                      iconSize={17}
+                    />
+                    {word.phonetic && (
+                      <span className="phonetic">{word.phonetic}</span>
+                    )}
+                  </div>
+                  <p>{word.zh}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <EmptyState
+            icon={Search}
+            title="本单元没有匹配词条"
+            text="换一个关键词再试试。"
+          />
+        )}
+      </div>
+    )
+  }
+
+  if (activeEntry) {
+    return (
+      <div className="screen screen--bookshelf">
+        <PageHeader
+          title={activeEntry.shortTitle}
+          description={`${activeEntry.edition} · ${activeEntry.units} 个单元 · ${activeEntry.words} 个词`}
+          onBack={backFromBook}
+          action={<BookOpen size={22} />}
+        />
+
+        {loadingBook && (
+          <div className="bookshelf-loading">
+            <LoaderCircle className="spin" size={25} />
+            正在翻开教材...
+          </div>
+        )}
+
+        {error && (
+          <div className="bookshelf-error">
+            <p>{error}</p>
+            <SecondaryButton
+              icon={RotateCcw}
+              onClick={() => void openBook(activeEntry)}
+            >
+              重新加载
+            </SecondaryButton>
+          </div>
+        )}
+
+        {book && (
+          <>
+            <section className="textbook-detail">
+              <TextbookCover entry={activeEntry} className="textbook-detail__cover" />
+              <div>
+                <span className="eyebrow">{book.edition}</span>
+                <h2>{activeEntry.title}</h2>
+                <p>
+                  共 {book.units.length} 个单元，{activeEntry.words} 个词条。点开单元查看完整词汇列表。
+                </p>
+              </div>
+            </section>
+
+            <section className="unit-section">
+              <div className="section-heading">
+                <div>
+                  <span className="eyebrow">按单元浏览</span>
+                  <h2>选择单元</h2>
+                </div>
+                <List size={20} />
+              </div>
+              <div className="unit-list">
+                {book.units.map((bookUnit, unitIndex) => (
+                  <button
+                    key={bookUnit.id}
+                    className="unit-row"
+                    onClick={() => setUnit(bookUnit)}
+                    type="button"
+                  >
+                    <span className="unit-row__index">
+                      {String(unitIndex + 1).padStart(2, "0")}
+                    </span>
+                    <span className="unit-row__copy">
+                      <strong>{bookUnit.title}</strong>
+                      <small>
+                        {bookUnit.words.length} 词 ·{" "}
+                        {bookUnit.words
+                          .slice(0, 3)
+                          .map((word) => word.en)
+                          .join(" / ")}
+                      </small>
+                    </span>
+                    <ChevronRight size={18} />
+                  </button>
+                ))}
+              </div>
+            </section>
+          </>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="screen screen--bookshelf">
+      <PageHeader
+        title="教材书架"
+        description="安徽常用人教版教材 · 按册和单元查看词汇"
+        onBack={onBack}
+        action={<Library size={22} />}
+      />
+
+      <div className="bookshelf-stage-tabs" role="tablist" aria-label="教材学段">
+        <button
+          className={stage === "junior" ? "active" : ""}
+          onClick={() => setStage("junior")}
+          role="tab"
+          aria-selected={stage === "junior"}
+          type="button"
+        >
+          <School size={17} />
+          初中
+        </button>
+        <button
+          className={stage === "senior" ? "active" : ""}
+          onClick={() => setStage("senior")}
+          role="tab"
+          aria-selected={stage === "senior"}
+          type="button"
+        >
+          <BookText size={17} />
+          高中
+        </button>
+      </div>
+
+      {index && (
+        <p className="bookshelf-notice">
+          <BookCheck size={15} />
+          {index.notice}
+        </p>
+      )}
+
+      {!index && !error && (
+        <div className="bookshelf-loading">
+          <LoaderCircle className="spin" size={25} />
+          正在整理书架...
+        </div>
+      )}
+
+      {error && !activeEntry && (
+        <div className="bookshelf-error">
+          <p>{error}</p>
+          <SecondaryButton
+            icon={RotateCcw}
+            onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+          >
+            重新加载
+          </SecondaryButton>
+        </div>
+      )}
+
+      {index && (
+        <div className="bookshelf-grid">
+          {books.map((entry) => (
+            <button
+              key={entry.id}
+              className="book-card"
+              onClick={() => void openBook(entry)}
+              type="button"
+              aria-label={`打开${entry.title}`}
+            >
+              <TextbookCover entry={entry} />
+              <span className="book-card__copy">
+                <strong>{entry.shortTitle}</strong>
+                <small>
+                  {entry.words} 词 · {entry.units} 单元
+                </small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

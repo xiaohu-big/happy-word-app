@@ -6,6 +6,7 @@ import {
   CloudOff,
   Gift,
   Home,
+  Library,
   LoaderCircle,
   RotateCcw,
   Settings,
@@ -14,6 +15,7 @@ import {
 import { fetchCloudStore, mergeUsers, syncCloudUsers } from "./cloud"
 import {
   AuthScreen,
+  BookshelfScreen,
   CalendarScreen,
   HomeScreen,
   OnboardingModal,
@@ -25,6 +27,7 @@ import {
   SettingsScreen,
   StudyCardScreen,
   SummaryScreen,
+  VocabularyScreen,
 } from "./components"
 import { REWARD_MILESTONES, WORDS_PER_LEVEL } from "./config"
 import { createRewardRecord, sendRewardEmail } from "./email"
@@ -83,6 +86,7 @@ const navItems = [
   { id: "home" as Screen, label: "今日", icon: Home },
   { id: "study" as Screen, label: "学习", icon: BookOpen },
   { id: "review" as Screen, label: "复习", icon: RotateCcw },
+  { id: "bookshelf" as Screen, label: "书架", icon: Library },
   { id: "rewards" as Screen, label: "奖励", icon: Gift },
   { id: "calendar" as Screen, label: "日历", icon: CalendarDays },
   { id: "settings" as Screen, label: "我的", icon: UserRound },
@@ -129,6 +133,7 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
   const [screen, setScreen] = useState<Screen>("home")
+  const [wordListBank, setWordListBank] = useState<BankKey>("gaokao")
   const [training, setTraining] = useState<TrainingSession | null>(null)
   const [warmupIndex, setWarmupIndex] = useState(0)
   const [toast, setToast] = useState("")
@@ -960,6 +965,32 @@ export default function App() {
             onReview={startReview}
             onNavigate={setScreen}
             onBank={changeBank}
+            onViewBank={(bank) => {
+              setWordListBank(bank)
+              setTraining(null)
+              setScreen("wordList")
+            }}
+            onOpenBookshelf={() => setScreen("bookshelf")}
+          />
+        )}
+        {screen === "wordList" && (
+          <VocabularyScreen
+            title={
+              wordListBank === "all"
+                ? catalog.manifest.all.title
+                : catalog.manifest.banks[wordListBank].title
+            }
+            bank={wordListBank}
+            words={wordsForBank(catalog, wordListBank)}
+            learning={learning}
+            accent={currentUser.accent}
+            onBack={() => setScreen("home")}
+          />
+        )}
+        {screen === "bookshelf" && (
+          <BookshelfScreen
+            accent={currentUser.accent}
+            onBack={() => setScreen("home")}
           />
         )}
         {screen === "study" &&
@@ -1115,6 +1146,7 @@ export default function App() {
           const active =
             screen === item.id ||
             (item.id === "study" && screen === "daily") ||
+            (item.id === "home" && screen === "wordList") ||
             (screen === "summary" && item.id === training?.mode)
           return (
             <button

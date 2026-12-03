@@ -15,7 +15,7 @@ export default defineConfig({
       manifest: {
         name: "今日有芬",
         short_name: "今日有芬",
-        description: "英语默写、每日热身、间隔复习与奖励进度",
+        description: "英语默写、教材书架、每日热身、间隔复习与奖励进度",
         lang: "zh-CN",
         theme_color: "#f3f0e7",
         background_color: "#f3f0e7",
@@ -26,7 +26,7 @@ export default defineConfig({
         icons: [{ src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,json}"],
+        globPatterns: ["**/*.{js,css,html,svg,json,jpg,jpeg,png,webp}"],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       },
     }),
