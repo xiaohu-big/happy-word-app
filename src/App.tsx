@@ -73,6 +73,7 @@ import {
   getStubbornWords,
   getUniqueLearnedCount,
   isDue,
+  isWordBankLoaded,
   loadWordCatalog,
   normalizeWordProgress,
   reviewWord,
@@ -93,6 +94,16 @@ const navItems = [
 ]
 
 const bankFromKey = (key: string) => key.split(":")[0] as BankKey
+const vocabularyBanks: BankKey[] = ["gaokao", "cet4", "cet6", "tem8"]
+
+const banksNeededForLearning = (learning: LearningData): BankKey[] => {
+  const banks = new Set<BankKey>([learning.bank])
+  learning.learned.forEach((key) => {
+    const bank = bankFromKey(key)
+    if (bank !== "all" && vocabularyBanks.includes(bank)) banks.add(bank)
+  })
+  return [...banks]
+}
 
 function LoadingScreen({ text = "正在翻开词库..." }: { text?: string }) {
   return (
@@ -223,11 +234,19 @@ export default function App() {
       return
     }
     let cancelled = false
+    const watchdog = window.setTimeout(() => {
+      if (cancelled) return
+      setLoadError("词库加载时间较长，请检查网络后重新连接。")
+      setLoading(false)
+    }, 45_000)
     setLoading(true)
     setLoadError("")
-    loadWordCatalog()
+    loadWordCatalog(banksNeededForLearning(currentUser.learning))
       .then((loaded) => {
-        if (!cancelled) setCatalog(loaded)
+        if (!cancelled) {
+          setCatalog(loaded)
+          setLoadError("")
+        }
       })
       .catch((error) => {
         if (!cancelled) {
@@ -235,10 +254,12 @@ export default function App() {
         }
       })
       .finally(() => {
+        window.clearTimeout(watchdog)
         if (!cancelled) setLoading(false)
       })
     return () => {
       cancelled = true
+      window.clearTimeout(watchdog)
     }
   }, [currentUser?.id])
 
@@ -739,16 +760,59 @@ export default function App() {
     startTraining("study")
   }
 
-  const changeBank = (bank: BankKey) => {
+  const ensureWordBankAvailable = async (bank: BankKey) => {
+    if (!catalog || isWordBankLoaded(catalog, bank)) return catalog
+    const loaded = await loadWordCatalog([bank])
+    setCatalog(loaded)
+    return loaded
+  }
+
+  const changeBank = async (bank: BankKey) => {
     if (!currentUser) return
-    updateLearning(currentUser.id, (current) => ({ ...current, bank }))
-    setTraining(null)
-    setScreen("home")
     const title =
       bank === "all"
         ? catalog?.manifest.all.title
         : catalog?.manifest.banks[bank].title
+    if (!isWordBankLoaded(catalog, bank)) {
+      notify(`正在加载 ${title || "词库"}...`)
+      try {
+        await ensureWordBankAvailable(bank)
+      } catch (error) {
+        notify(
+          error instanceof Error
+            ? error.message
+            : "词库加载失败，请检查网络后重试",
+        )
+        return
+      }
+    }
+    updateLearning(currentUser.id, (current) => ({ ...current, bank }))
+    setTraining(null)
+    setScreen("home")
     if (title) notify(`已切换到 ${title}`)
+  }
+
+  const viewWordBank = async (bank: BankKey) => {
+    const title =
+      bank === "all"
+        ? catalog?.manifest.all.title
+        : catalog?.manifest.banks[bank].title
+    if (!isWordBankLoaded(catalog, bank)) {
+      notify(`正在加载 ${title || "词库"}...`)
+      try {
+        await ensureWordBankAvailable(bank)
+      } catch (error) {
+        notify(
+          error instanceof Error
+            ? error.message
+            : "词库加载失败，请检查网络后重试",
+        )
+        return
+      }
+    }
+    setWordListBank(bank)
+    setTraining(null)
+    setScreen("wordList")
   }
 
   const chooseReward = (level: number, title: string) => {
@@ -965,11 +1029,7 @@ export default function App() {
             onReview={startReview}
             onNavigate={setScreen}
             onBank={changeBank}
-            onViewBank={(bank) => {
-              setWordListBank(bank)
-              setTraining(null)
-              setScreen("wordList")
-            }}
+            onViewBank={(bank) => void viewWordBank(bank)}
             onOpenBookshelf={() => setScreen("bookshelf")}
           />
         )}

@@ -20,9 +20,69 @@ import type {
 
 const bankKeys = ["gaokao", "cet4", "cet6", "tem8"] as const
 const dayMs = 86_400_000
-let catalogPromise: Promise<WordCatalog> | null = null
+const CATALOG_REQUEST_TIMEOUT = 20_000
+const CATALOG_REQUEST_ATTEMPTS = 2
+let manifestPromise: Promise<Manifest> | null = null
+const bankPromises = new Map<
+  Exclude<BankKey, "all">,
+  Promise<Word[]>
+>()
+const loadedBanks = new Map<Exclude<BankKey, "all">, Word[]>()
 
 const dataUrl = (file: string) => `${import.meta.env.BASE_URL}data/${file}`
+
+const loadJson = async <T>(url: string, label: string): Promise<T> => {
+  let lastError: unknown = new Error(`${label}加载失败`)
+
+  for (let attempt = 0; attempt < CATALOG_REQUEST_ATTEMPTS; attempt += 1) {
+    const controller = new AbortController()
+    const timeout = window.setTimeout(
+      () => controller.abort(),
+      CATALOG_REQUEST_TIMEOUT,
+    )
+    try {
+      const response = await fetch(url, {
+        signal: controller.signal,
+        cache: attempt === 0 ? "default" : "reload",
+      })
+      if (!response.ok) {
+        throw new Error(`${label}加载失败（${response.status}）`)
+      }
+      return (await response.json()) as T
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        lastError = new Error(`${label}加载超时`)
+      } else if (
+        error instanceof Error &&
+        error.message.startsWith(label)
+      ) {
+        lastError = error
+      } else {
+        lastError = new Error(`${label}加载失败，请检查网络后重试`)
+      }
+    } finally {
+      window.clearTimeout(timeout)
+    }
+    await new Promise((resolve) => window.setTimeout(resolve, 350))
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error(`${label}加载失败，请检查网络后重试`)
+}
+
+const loadManifest = () => {
+  if (!manifestPromise) {
+    manifestPromise = loadJson<Manifest>(
+      dataUrl("manifest.json"),
+      "词库清单",
+    ).catch((error) => {
+      manifestPromise = null
+      throw error
+    })
+  }
+  return manifestPromise
+}
 
 export const shuffle = <T,>(items: T[]) => {
   const copy = [...items]
@@ -39,48 +99,81 @@ const loadBank = async (
 ) => {
   const meta = manifest.banks[bank]
   if (!meta.file) throw new Error("词库文件配置缺失")
-  const response = await fetch(dataUrl(meta.file))
-  if (!response.ok) throw new Error(`词库加载失败：${meta.title}`)
-  return (await response.json()) as Word[]
+  return await loadJson<Word[]>(dataUrl(meta.file), meta.title)
 }
 
-export const loadWordCatalog = async (): Promise<WordCatalog> => {
-  if (catalogPromise) return catalogPromise
-  catalogPromise = (async () => {
-    const manifestResponse = await fetch(dataUrl("manifest.json"))
-    if (!manifestResponse.ok) throw new Error("词库清单加载失败")
-    const manifest = (await manifestResponse.json()) as Manifest
-    const loaded = await Promise.all(
-      bankKeys.map(async (bank) => [bank, await loadBank(bank, manifest)] as const),
-    )
-    const byBank = Object.fromEntries(loaded) as WordCatalog["byBank"]
-    const allMap = new Map<string, Word>()
-    bankKeys.forEach((bank) => {
-      byBank[bank].forEach((word) => {
-        const key = word.word.toLocaleLowerCase("en-US")
-        if (!allMap.has(key)) allMap.set(key, word)
-      })
+const loadBankOnce = async (
+  bank: Exclude<BankKey, "all">,
+  manifest: Manifest,
+) => {
+  const loaded = loadedBanks.get(bank)
+  if (loaded) return loaded
+  const pending = bankPromises.get(bank)
+  if (pending) return pending
+
+  const promise = loadBank(bank, manifest)
+    .then((words) => {
+      loadedBanks.set(bank, words)
+      return words
     })
-    const all = Array.from(allMap.values()).sort((left, right) =>
-      left.word.localeCompare(right.word),
-    )
-    const wordByProgressKey = new Map<string, Word>()
-    bankKeys.forEach((bank) => {
-      byBank[bank].forEach((word) => {
-        wordByProgressKey.set(wordKey(bank, word.word), word)
-      })
+    .catch((error) => {
+      bankPromises.delete(bank)
+      throw error
     })
-    all.forEach((word) => {
-      wordByProgressKey.set(wordKey("all", word.word), word)
+  bankPromises.set(bank, promise)
+  return promise
+}
+
+const buildCatalog = (manifest: Manifest): WordCatalog => {
+  const byBank = Object.fromEntries(
+    bankKeys.map((bank) => [bank, loadedBanks.get(bank) || []]),
+  ) as WordCatalog["byBank"]
+  const allMap = new Map<string, Word>()
+  bankKeys.forEach((bank) => {
+    byBank[bank].forEach((word) => {
+      const key = word.word.toLocaleLowerCase("en-US")
+      if (!allMap.has(key)) allMap.set(key, word)
     })
-    return { manifest, byBank, all, wordByProgressKey }
-  })()
-  try {
-    return await catalogPromise
-  } catch (error) {
-    catalogPromise = null
-    throw error
+  })
+  const all = Array.from(allMap.values()).sort((left, right) =>
+    left.word.localeCompare(right.word),
+  )
+  const wordByProgressKey = new Map<string, Word>()
+  bankKeys.forEach((bank) => {
+    byBank[bank].forEach((word) => {
+      wordByProgressKey.set(wordKey(bank, word.word), word)
+    })
+  })
+  all.forEach((word) => {
+    wordByProgressKey.set(wordKey("all", word.word), word)
+  })
+  return { manifest, byBank, all, wordByProgressKey }
+}
+
+export const loadWordCatalog = async (
+  requestedBanks: BankKey[] = ["all"],
+): Promise<WordCatalog> => {
+  const manifest = await loadManifest()
+  const requiredBanks = requestedBanks.includes("all")
+    ? [...bankKeys]
+    : [...new Set(requestedBanks)].filter(
+        (bank): bank is Exclude<BankKey, "all"> => bank !== "all",
+      )
+  await Promise.all(
+    requiredBanks.map((bank) => loadBankOnce(bank, manifest)),
+  )
+  return buildCatalog(manifest)
+}
+
+export const isWordBankLoaded = (
+  catalog: WordCatalog | null,
+  bank: BankKey,
+) => {
+  if (!catalog) return false
+  if (bank === "all") {
+    return catalog.all.length === catalog.manifest.all.count
   }
+  return catalog.byBank[bank].length === catalog.manifest.banks[bank].count
 }
 
 export const wordsForBank = (catalog: WordCatalog, bank: BankKey) =>
