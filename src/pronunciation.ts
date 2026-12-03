@@ -3,7 +3,7 @@ let activeUtterance: SpeechSynthesisUtterance | null = null
 let activeCleanup: (() => void) | null = null
 
 const PRONUNCIATION_ENDPOINT =
-  "https://dict.youdao.com/dictvoice?type=2&audio="
+  "https://dict.youdao.com/dictvoice?type=1&audio="
 
 const stopActivePlayback = () => {
   const cleanup = activeCleanup
@@ -68,11 +68,11 @@ const playSpeech = (word: string, onStarted: () => void) =>
     const utterance = new SpeechSynthesisUtterance(word)
     const voices = window.speechSynthesis.getVoices()
     const englishVoice =
-      voices.find((voice) => /^en-US/i.test(voice.lang)) ||
+      voices.find((voice) => /^en-GB/i.test(voice.lang)) ||
       voices.find((voice) => /^en/i.test(voice.lang))
     let settled = false
     activeUtterance = utterance
-    utterance.lang = englishVoice?.lang || "en-US"
+    utterance.lang = englishVoice?.lang || "en-GB"
     utterance.voice = englishVoice || null
     utterance.rate = 0.82
     utterance.pitch = 1

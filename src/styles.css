@@ -1815,7 +1815,7 @@ p {
   position: relative;
   display: grid;
   min-width: 0;
-  min-height: 50px;
+  min-height: 56px;
   place-items: center;
   align-content: center;
   gap: 1px;
@@ -1827,7 +1827,7 @@ p {
   cursor: pointer;
 }
 
-.calendar-day > span {
+.calendar-day__solar {
   font-size: 10px;
 }
 
@@ -1837,7 +1837,22 @@ p {
   height: 4px;
 }
 
-.calendar-day > strong {
+.calendar-day__lunar {
+  max-width: 100%;
+  overflow: hidden;
+  color: #8a918d;
+  font-size: 8px;
+  font-weight: 650;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calendar-day__lunar--festival {
+  color: var(--coral);
+}
+
+.calendar-day__count {
   color: var(--green);
   font-size: 10px;
 }
@@ -1890,6 +1905,12 @@ p {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
+}
+
+.day-detail__lunar {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10px;
 }
 
 .day-detail__stats {
@@ -2427,11 +2448,11 @@ p {
     min-height: 66px;
   }
 
-  .calendar-day > span {
+  .calendar-day__solar {
     font-size: 11px;
   }
 
-  .calendar-day > strong {
+  .calendar-day__count {
     font-size: 12px;
   }
 
@@ -2611,7 +2632,7 @@ p {
   }
 
   .calendar-day {
-    min-height: 44px;
+    min-height: 50px;
   }
 
   .bottom-nav span {
@@ -2641,7 +2662,7 @@ p {
   }
 
   .calendar-day {
-    min-height: 40px;
+    min-height: 46px;
   }
 
   .calendar-summary strong {

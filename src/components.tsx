@@ -53,6 +53,8 @@ import {
   isDue,
   wordKey,
 } from "./words"
+import { lunarDateLabels } from "./lunar"
+import type { LunarDateLabel } from "./lunar"
 import { playPronunciation, stopPronunciation } from "./pronunciation"
 import {
   BrandMark,
@@ -120,12 +122,12 @@ function PronunciationButton({
   const Icon = icon === "headphones" ? Headphones : Volume2
   const statusLabel =
     status === "loading"
-      ? "正在加载发音"
+      ? "正在加载英式发音"
       : status === "playing"
-        ? "正在播放发音"
+        ? "正在播放英式发音"
         : status === "error"
-          ? "发音播放失败，请再试一次"
-          : "听发音"
+          ? "英式发音播放失败，请再试一次"
+          : "听英式发音"
 
   return (
     <button
@@ -732,7 +734,7 @@ export function QuizScreen({
               icon="headphones"
               iconSize={34}
             />
-            <strong>听发音，选择中文释义</strong>
+            <strong>听英式发音，选择中文释义</strong>
             {checked && <span>发音单词：{word.word}</span>}
           </div>
         )}
@@ -1021,6 +1023,9 @@ export function CalendarScreen({
     () => new Date(today.getFullYear(), today.getMonth(), 1),
   )
   const [selectedDate, setSelectedDate] = useState(todayKey())
+  const [lunarLabels, setLunarLabels] = useState<Record<string, LunarDateLabel>>(
+    {},
+  )
   const year = month.getFullYear()
   const monthIndex = month.getMonth()
   const leading = (new Date(year, monthIndex, 1).getDay() + 6) % 7
@@ -1032,6 +1037,8 @@ export function CalendarScreen({
   while (cells.length % 7 !== 0) cells.push(null)
 
   const monthPrefix = currentMonthKey(month)
+  const todayDateKey = todayKey()
+  const todayLunar = lunarLabels[todayDateKey]
   const monthNewWords = Object.entries(learning.dailyStats)
     .filter(([date]) => date.startsWith(monthPrefix))
     .reduce((sum, [, stat]) => sum + stat.newWords, 0)
@@ -1053,11 +1060,33 @@ export function CalendarScreen({
     setMonth(new Date(year, monthIndex + offset, 1))
   }
 
+  useEffect(() => {
+    let cancelled = false
+    const dateKeys = cells
+      .filter((day): day is number => Boolean(day))
+      .map((day) => `${monthPrefix}-${String(day).padStart(2, "0")}`)
+    if (!dateKeys.includes(todayDateKey)) dateKeys.push(todayDateKey)
+
+    lunarDateLabels(dateKeys)
+      .then((labels) => {
+        if (!cancelled) {
+          setLunarLabels((current) => ({ ...current, ...labels }))
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+    }
+  }, [monthPrefix, daysInMonth])
+
   return (
     <div className="screen">
       <PageHeader
         title="学习日历"
-        description="每天真正记住的单词数"
+        description={`每天真正记住的单词数${
+          todayLunar ? ` · 今天农历${todayLunar.short}` : ""
+        }`}
       />
       <section className="calendar-summary">
         <div>
@@ -1109,6 +1138,7 @@ export function CalendarScreen({
             const key = `${monthPrefix}-${String(day).padStart(2, "0")}`
             const stat = learning.dailyStats[key]
             const isToday = key === todayKey()
+            const lunar = lunarLabels[key]
             return (
               <button
                 className={`calendar-day ${stat?.newWords ? "has-words" : ""} ${
@@ -1117,10 +1147,30 @@ export function CalendarScreen({
                 key={key}
                 onClick={() => setSelectedDate(key)}
                 type="button"
-                aria-label={`${monthIndex + 1}月${day}日，记住 ${stat?.newWords || 0} 个单词`}
+                aria-label={`${monthIndex + 1}月${day}日，${
+                  lunar ? `农历${lunar.full}，` : ""
+                }记住 ${stat?.newWords || 0} 个单词`}
               >
-                <span>{day}</span>
-                {stat?.newWords ? <strong>{stat.newWords}</strong> : <i />}
+                <span className="calendar-day__solar">{day}</span>
+                <small
+                  className={`calendar-day__lunar ${
+                    lunar?.festival ? "calendar-day__lunar--festival" : ""
+                  }`}
+                  title={
+                    lunar
+                      ? lunar.festival
+                        ? `${lunar.full} · ${lunar.festival}`
+                        : lunar.full
+                      : "农历日期"
+                  }
+                >
+                  {lunar?.short || "\u00a0"}
+                </small>
+                {stat?.newWords ? (
+                  <strong className="calendar-day__count">{stat.newWords}</strong>
+                ) : (
+                  <i />
+                )}
               </button>
             )
           })}
@@ -1131,7 +1181,11 @@ export function CalendarScreen({
         </p>
       </section>
 
-      <SelectedDayCard date={selectedDate} stat={selectedStat} />
+      <SelectedDayCard
+        date={selectedDate}
+        stat={selectedStat}
+        lunar={lunarLabels[selectedDate]}
+      />
     </div>
   )
 }
@@ -1139,9 +1193,11 @@ export function CalendarScreen({
 function SelectedDayCard({
   date,
   stat,
+  lunar,
 }: {
   date: string
   stat?: DailyStat
+  lunar?: LunarDateLabel
 }) {
   const parsed = dateFromKey(date)
   return (
@@ -1152,6 +1208,10 @@ function SelectedDayCard({
           <h2>
             {parsed.getMonth() + 1} 月 {parsed.getDate()} 日
           </h2>
+          <p className="day-detail__lunar">
+            农历 {lunar?.full || "加载中..."}
+            {lunar?.festival ? ` · ${lunar.festival}` : ""}
+          </p>
         </div>
         <CalendarDays size={19} />
       </div>
