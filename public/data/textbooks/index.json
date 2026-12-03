@@ -1,5 +1,5 @@
 {
-  "notice": "安徽地区常用人教版教材。初中词表为经典版 Go for it!，高中词表为人教版 2019 版；新版初中正在各地分批替换。",
+  "notice": "内置人教版与北师大版初中、高中教材。北师大版源词表按整册收录，不提供可靠单元边界，因此按整册词汇展示；人教版保留原单元结构。",
   "books": [
     {
       "id": "pep-junior-g7-s1",
@@ -144,6 +144,138 @@
       "words": 348,
       "units": 5,
       "sourcePage": "http://www.dzkbw.com/books/rjb/yingyu/gzxzxbxd4c/"
+    },
+    {
+      "id": "bnu-junior-g7-s1",
+      "title": "北师大版初中英语 · 七年级上册",
+      "shortTitle": "七年级上册",
+      "stage": "junior",
+      "edition": "北师大版初中英语（2024 秋）",
+      "file": "bnu-junior-g7-s1.json",
+      "cover": "covers/bnu-7s_2024.jpg",
+      "words": 544,
+      "units": 1,
+      "sourcePage": "http://www.dzkbw.com/books/bsd/yingyu/7s_2024/"
+    },
+    {
+      "id": "bnu-junior-g7-s2",
+      "title": "北师大版初中英语 · 七年级下册",
+      "shortTitle": "七年级下册",
+      "stage": "junior",
+      "edition": "北师大版初中英语（2025 春）",
+      "file": "bnu-junior-g7-s2.json",
+      "cover": "covers/bnu-7x_2025.jpg",
+      "words": 499,
+      "units": 1,
+      "sourcePage": "http://www.dzkbw.com/books/bsd/yingyu/7x_2025/"
+    },
+    {
+      "id": "bnu-junior-g8-s1",
+      "title": "北师大版初中英语 · 八年级上册",
+      "shortTitle": "八年级上册",
+      "stage": "junior",
+      "edition": "北师大版初中英语（2025 秋）",
+      "file": "bnu-junior-g8-s1.json",
+      "cover": "covers/bnu-8s_2025.jpg",
+      "words": 402,
+      "units": 1,
+      "sourcePage": "http://www.dzkbw.com/books/bsd/yingyu/8s_2025/"
+    },
+    {
+      "id": "bnu-junior-g8-s2",
+      "title": "北师大版初中英语 · 八年级下册",
+      "shortTitle": "八年级下册",
+      "stage": "junior",
+      "edition": "北师大版初中英语（2026 春）",
+      "file": "bnu-junior-g8-s2.json",
+      "cover": "covers/bnu-8x_2026.jpg",
+      "words": 396,
+      "units": 1,
+      "sourcePage": "http://www.dzkbw.com/books/bsd/yingyu/8x_2026/"
+    },
+    {
+      "id": "bnu-junior-g9",
+      "title": "北师大版初中英语 · 九年级全一册",
+      "shortTitle": "九年级全一册",
+      "stage": "junior",
+      "edition": "北师大版初中英语（2026 秋）",
+      "file": "bnu-junior-g9.json",
+      "cover": "covers/bnu-9s_2026.jpg",
+      "words": 488,
+      "units": 1,
+      "sourcePage": "http://www.dzkbw.com/books/bsd/yingyu/9s_2026/"
+    },
+    {
+      "id": "bnu-senior-compulsory-1",
+      "title": "北师大版高中英语 · 必修第一册",
+      "shortTitle": "必修第一册",
+      "stage": "senior",
+      "edition": "北师大版高中英语 2019",
+      "file": "bnu-senior-compulsory-1.json",
+      "cover": "covers/bnu-gzbxd1c.jpg",
+      "words": 358,
+      "units": 1,
+      "sourcePage": "http://www.dzkbw.com/books/bsd/yingyu/gzbxd1c/"
+    },
+    {
+      "id": "bnu-senior-compulsory-2",
+      "title": "北师大版高中英语 · 必修第二册",
+      "shortTitle": "必修第二册",
+      "stage": "senior",
+      "edition": "北师大版高中英语 2019",
+      "file": "bnu-senior-compulsory-2.json",
+      "cover": "covers/bnu-gzbxd2c.jpg",
+      "words": 316,
+      "units": 1,
+      "sourcePage": "http://www.dzkbw.com/books/bsd/yingyu/gzbxd2c/"
+    },
+    {
+      "id": "bnu-senior-compulsory-3",
+      "title": "北师大版高中英语 · 必修第三册",
+      "shortTitle": "必修第三册",
+      "stage": "senior",
+      "edition": "北师大版高中英语 2019",
+      "file": "bnu-senior-compulsory-3.json",
+      "cover": "covers/bnu-gzbxd3c.jpg",
+      "words": 268,
+      "units": 1,
+      "sourcePage": "http://www.dzkbw.com/books/bsd/yingyu/gzbxd3c/"
+    },
+    {
+      "id": "bnu-senior-optional-1",
+      "title": "北师大版高中英语 · 选择性必修第一册",
+      "shortTitle": "选择性必修一",
+      "stage": "senior",
+      "edition": "北师大版高中英语 2019",
+      "file": "bnu-senior-optional-1.json",
+      "cover": "covers/bnu-gzxzxbxd1c.jpg",
+      "words": 306,
+      "units": 1,
+      "sourcePage": "http://www.dzkbw.com/books/bsd/yingyu/gzxzxbxd1c/"
+    },
+    {
+      "id": "bnu-senior-optional-2",
+      "title": "北师大版高中英语 · 选择性必修第二册",
+      "shortTitle": "选择性必修二",
+      "stage": "senior",
+      "edition": "北师大版高中英语 2019",
+      "file": "bnu-senior-optional-2.json",
+      "cover": "covers/bnu-gzxzxbxd2c.jpg",
+      "words": 343,
+      "units": 1,
+      "sourcePage": "http://www.dzkbw.com/books/bsd/yingyu/gzxzxbxd2c/"
+    },
+    {
+      "id": "bnu-senior-optional-3",
+      "title": "北师大版高中英语 · 选择性必修第三册",
+      "shortTitle": "选择性必修三",
+      "stage": "senior",
+      "edition": "北师大版高中英语 2019",
+      "file": "bnu-senior-optional-3.json",
+      "cover": "covers/bnu-gzxzxbxd3c.jpg",
+      "words": 309,
+      "units": 1,
+      "sourcePage": "http://www.dzkbw.com/books/bsd/yingyu/gzxzxbxd3c/"
     }
   ]
 }
