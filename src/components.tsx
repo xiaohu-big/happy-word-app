@@ -271,8 +271,8 @@ export function HomeScreen({
   return (
     <div className="screen screen--home">
       <PageHeader
-        title={`${user.username}，今天写对了吗？`}
-        description="拼写正确，才算真正记住"
+        title={`${user.username}，今天背了吗？`}
+        description="先背一轮，再默写检验"
       />
 
       <section className="home-hero">
@@ -281,14 +281,14 @@ export function HomeScreen({
           <span className="eyebrow">
             <Sparkles size={14} /> 今日学习
           </span>
-          <h1>{warmupNeeded ? "先唤醒记住的单词" : "把答案亲手写出来"}</h1>
+          <h1>{warmupNeeded ? "先唤醒记住的单词" : "先背一轮，再默写一遍"}</h1>
           <p>
             {bankMeta.title} · 已真正记住{" "}
             {totalLearned.toLocaleString()} / {bankTotal.toLocaleString()}
           </p>
           <div className="hero-actions">
             <PrimaryButton icon={BookOpen} onClick={onStart}>
-              {warmupNeeded ? "从 5 词热身开始" : "开始今日学习"}
+              {warmupNeeded ? "从 5 词热身开始" : "开始背诵新词"}
             </PrimaryButton>
             <button
               className="text-button"
@@ -368,7 +368,7 @@ export function HomeScreen({
         <div className="section-heading">
           <div>
             <span className="eyebrow">今日路线</span>
-            <h2>先复习，再记新词</h2>
+            <h2>热身、背诵、默写</h2>
           </div>
           <BookOpen size={20} />
         </div>
@@ -389,8 +389,8 @@ export function HomeScreen({
         <button className="plan-row" onClick={onStart} type="button">
           <span className="plan-row__number">02</span>
           <span>
-            <strong>中文释义默写英文</strong>
-            <small>本轮最多 {DAILY_NEW_WORD_LIMIT} 个新词</small>
+            <strong>先背诵，再默写</strong>
+            <small>本轮最多 {DAILY_NEW_WORD_LIMIT} 个新词，背完后统一默写</small>
           </span>
           <ChevronRight size={19} />
         </button>
@@ -473,6 +473,95 @@ export function HomeScreen({
       <p className="home-footnote">
         今日累计新记住 {todayStat?.newWords || 0} 个单词 ·{" "}
         {learning.records.length} 份奖励记录
+      </p>
+    </div>
+  )
+}
+
+export function StudyCardScreen({
+  word,
+  index,
+  total,
+  onNext,
+  onBack,
+}: {
+  word: Word
+  index: number
+  total: number
+  onNext: () => void
+  onBack: () => void
+}) {
+  const [revealed, setRevealed] = useState(false)
+  const isLast = index >= total - 1
+
+  return (
+    <div className="screen screen--session">
+      <PageHeader
+        title="背诵新词"
+        description={`先看这一轮，再统一默写 · ${index + 1}/${total}`}
+        onBack={onBack}
+      />
+      <div className="session-meter">
+        <ProgressBar value={(index / Math.max(total, 1)) * 100} />
+        <span className="study-step">背诵阶段</span>
+      </div>
+
+      <section className={`study-card ${revealed ? "study-card--revealed" : ""}`}>
+        <div className="quiz-card__top">
+          <span>新词 {index + 1}</span>
+          <span>#{word.rank}</span>
+        </div>
+        <div className="study-card__word">
+          <span className="eyebrow">先认出它</span>
+          <h1>{word.word}</h1>
+          <div className="word-prompt__tools">
+            {word.phonetic && <span className="phonetic">{word.phonetic}</span>}
+            <button
+              className="speaker-button speaker-button--inline"
+              onClick={() => speak(word.word)}
+              aria-label="听发音"
+              title="听发音"
+              type="button"
+            >
+              <Volume2 size={20} />
+            </button>
+          </div>
+        </div>
+
+        {!revealed ? (
+          <div className="study-card__hint">
+            <Eye size={19} />
+            <span>先在心里回忆，再打开释义</span>
+          </div>
+        ) : (
+          <div className="study-card__answer">
+            <span className="eyebrow">释义</span>
+            <p>{word.meaning || "这个词还没有中文释义。"}</p>
+            {word.example && (
+              <div className="example">
+                <strong>{word.example}</strong>
+                {word.exampleCn && <span>{word.exampleCn}</span>}
+              </div>
+            )}
+          </div>
+        )}
+        <div className="study-card__bottom">
+          <span>背诵不计入真正记住</span>
+          <span>{revealed ? "下一词" : "等待揭晓"}</span>
+        </div>
+      </section>
+
+      {revealed ? (
+        <PrimaryButton icon={ArrowRight} onClick={onNext} full>
+          {isLast ? "完成背诵，开始默写" : "下一个"}
+        </PrimaryButton>
+      ) : (
+        <PrimaryButton icon={Eye} onClick={() => setRevealed(true)} full>
+          显示释义
+        </PrimaryButton>
+      )}
+      <p className="session-tip">
+        这一轮只用于熟悉单词，整轮结束后才开始默写。
       </p>
     </div>
   )

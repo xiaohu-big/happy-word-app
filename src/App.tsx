@@ -19,6 +19,7 @@ import {
   RewardModal,
   RewardsScreen,
   SettingsScreen,
+  StudyCardScreen,
 } from "./components"
 import {
   DAILY_NEW_WORD_LIMIT,
@@ -339,9 +340,12 @@ export default function App() {
         ? pool.filter(
             (word) => !learning.learned.includes(wordKey(learning.bank, word.word)),
           )
-        : pool.filter((word) =>
-            isDue(learning.progress[wordKey(learning.bank, word.word)]),
-          )
+        : pool.filter((word) => {
+            const key = wordKey(learning.bank, word.word)
+            return (
+              learning.learned.includes(key) && isDue(learning.progress[key])
+            )
+          })
     if (!candidates.length) {
       notify(
         mode === "study"
@@ -360,6 +364,7 @@ export default function App() {
     }))
     setTraining({
       mode,
+      phase: mode === "study" ? "learn" : "dictation",
       items,
       index: 0,
       correct: 0,
@@ -382,8 +387,33 @@ export default function App() {
     startTraining("review")
   }
 
+  const advanceStudyCard = () => {
+    if (!training || training.mode !== "study" || training.phase !== "learn") {
+      return
+    }
+    if (training.index < training.items.length - 1) {
+      setTraining({ ...training, index: training.index + 1 })
+      return
+    }
+    setTraining({
+      ...training,
+      phase: "dictation",
+      index: 0,
+      correct: 0,
+      wrong: 0,
+    })
+    notify("背诵完成，现在开始默写")
+  }
+
   const answerTraining = (correct: boolean) => {
-    if (!currentUser || !catalog || !training) return
+    if (
+      !currentUser ||
+      !catalog ||
+      !training ||
+      training.phase !== "dictation"
+    ) {
+      return
+    }
     const item = training.items[training.index]
     const word = item ? catalog.wordByProgressKey.get(item.wordKey) : null
     if (!item || !word) return
@@ -610,14 +640,16 @@ export default function App() {
 
   const totalLearned = learning.learned.length
   const activeLevel = getLevel(totalLearned) + 1
+  const learnedKeys = new Set(learning.learned)
   const bankTotal =
     learning.bank === "all"
       ? catalog.manifest.all.count
       : catalog.manifest.banks[learning.bank].count
   const activeWords = wordsForBank(catalog, learning.bank)
-  const dueCount = activeWords.filter((word) =>
-    isDue(learning.progress[wordKey(learning.bank, word.word)]),
-  ).length
+  const dueCount = activeWords.filter((word) => {
+    const key = wordKey(learning.bank, word.word)
+    return learnedKeys.has(key) && isDue(learning.progress[key])
+  }).length
   const todayStat = learning.dailyStats[today]
   const warmup = learning.warmups[today]
   const warmupEntry = warmup?.entries[warmupIndex]
@@ -667,7 +699,7 @@ export default function App() {
             onStart={startStudy}
             onWarmup={() => {
               if (!startWarmup()) {
-                notify("今天还没有需要热身的旧词，先默写新词吧")
+                notify("今天还没有需要热身的旧词，先背诵新词吧")
               }
             }}
             onReview={startReview}
@@ -675,26 +707,46 @@ export default function App() {
             onBank={changeBank}
           />
         )}
-        {screen === "study" && training && trainingWord && trainingItem && (
-          <QuizScreen
-            key={`study-${training.startedAt}-${training.index}`}
-            title="默写新词"
-            description={`中文释义写英文 · ${training.index + 1}/${training.items.length}`}
-            word={trainingWord}
-            kind={trainingItem.kind}
-            pool={trainingPool}
-            index={training.index}
-            total={training.items.length}
-            known={training.correct}
-            wrong={training.wrong}
-            onAnswer={answerTraining}
-            onAdvance={advanceTraining}
-            onBack={() => {
-              setTraining(null)
-              setScreen("home")
-            }}
-          />
-        )}
+        {screen === "study" &&
+          training &&
+          training.phase === "learn" &&
+          trainingWord && (
+            <StudyCardScreen
+              key={`learn-${training.startedAt}-${training.index}`}
+              word={trainingWord}
+              index={training.index}
+              total={training.items.length}
+              onNext={advanceStudyCard}
+              onBack={() => {
+                setTraining(null)
+                setScreen("home")
+              }}
+            />
+          )}
+        {screen === "study" &&
+          training &&
+          training.phase === "dictation" &&
+          trainingWord &&
+          trainingItem && (
+            <QuizScreen
+              key={`study-${training.startedAt}-${training.index}`}
+              title="默写新词"
+              description={`中文释义写英文 · ${training.index + 1}/${training.items.length}`}
+              word={trainingWord}
+              kind={trainingItem.kind}
+              pool={trainingPool}
+              index={training.index}
+              total={training.items.length}
+              known={training.correct}
+              wrong={training.wrong}
+              onAnswer={answerTraining}
+              onAdvance={advanceTraining}
+              onBack={() => {
+                setTraining(null)
+                setScreen("home")
+              }}
+            />
+          )}
         {screen === "review" && !training && (
           <ReviewScreen
             learning={learning}

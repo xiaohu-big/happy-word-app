@@ -134,6 +134,7 @@ export interface TrainingItem {
 
 export interface TrainingSession {
   mode: "study" | "review"
+  phase: "learn" | "dictation"
   items: TrainingItem[]
   index: number
   correct: number

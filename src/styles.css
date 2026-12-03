@@ -1005,6 +1005,91 @@ p {
   color: var(--coral);
 }
 
+.study-step {
+  padding: 4px 8px;
+  color: var(--green);
+  background: var(--green-soft);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.study-card {
+  display: flex;
+  min-height: min(510px, 62vh);
+  flex-direction: column;
+  margin-bottom: 14px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid #d3cec0;
+  border-top: 5px solid var(--green);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.study-card--revealed {
+  border-top-color: var(--yellow);
+}
+
+.study-card__word {
+  display: grid;
+  min-height: 220px;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  padding: 24px 8px 20px;
+  text-align: center;
+}
+
+.study-card__word h1 {
+  max-width: 100%;
+  margin-bottom: 8px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 58px;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.study-card__hint {
+  display: flex;
+  min-height: 88px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 15px;
+  color: #756f61;
+  background: #f7f4eb;
+  border-top: 1px dashed var(--line);
+  border-radius: 0 0 7px 7px;
+  font-size: 12px;
+}
+
+.study-card__answer {
+  padding: 16px 12px;
+  background: #f7f4eb;
+  border-top: 1px dashed var(--line);
+  animation: answer-in 180ms ease-out both;
+}
+
+.study-card__answer > p {
+  margin-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.study-card__bottom {
+  display: flex;
+  min-height: 38px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  color: #87908c;
+  font-size: 9px;
+}
+
 .quiz-card {
   min-height: min(510px, 62vh);
   margin-bottom: 14px;
@@ -2344,6 +2429,15 @@ p {
   .quiz-card {
     min-height: min(480px, 60vh);
     padding: 14px;
+  }
+
+  .study-card {
+    min-height: min(480px, 60vh);
+    padding: 14px;
+  }
+
+  .study-card__word h1 {
+    font-size: 45px;
   }
 
   .dictation-prompt h1 {
