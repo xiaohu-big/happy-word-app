@@ -13,6 +13,14 @@ let serviceWorkerRegistration: ServiceWorkerRegistration | undefined
 let versionCheckInFlight = false
 let lastVersionCheckAt = 0
 let reloadRequested = false
+let refreshingForUpdate = false
+const wasControlledAtStartup = Boolean(navigator.serviceWorker?.controller)
+
+const reloadForServiceWorkerUpdate = () => {
+  if (refreshingForUpdate) return
+  refreshingForUpdate = true
+  window.location.reload()
+}
 
 const reloadForLatestBuild = (latestVersion: string) => {
   if (reloadRequested) return
@@ -78,13 +86,21 @@ const requestVersionCheck = () => {
 
 registerSW({
   immediate: true,
-  onNeedRefresh: () => window.location.reload(),
+  onNeedRefresh: reloadForServiceWorkerUpdate,
   onRegisteredSW: (_serviceWorkerUrl, registration) => {
     if (!registration) return
     serviceWorkerRegistration = registration
+    void registration.update().catch(() => undefined)
     requestVersionCheck()
   },
 })
+
+if (wasControlledAtStartup) {
+  navigator.serviceWorker.addEventListener(
+    "controllerchange",
+    reloadForServiceWorkerUpdate,
+  )
+}
 
 window.addEventListener("pageshow", requestVersionCheck)
 window.addEventListener("focus", requestVersionCheck)
