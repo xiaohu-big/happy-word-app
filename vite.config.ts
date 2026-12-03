@@ -2,11 +2,18 @@ import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 import { VitePWA } from "vite-plugin-pwa"
 
+const buildId =
+  process.env.VITE_BUILD_ID?.trim() ||
+  `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+
 export default defineConfig({
   base:
     process.env.GITHUB_ACTIONS || process.env.GITEE_PAGES
       ? "/happy-word/"
       : "/",
+  define: {
+    __BUILD_ID__: JSON.stringify(buildId),
+  },
   plugins: [
     react(),
     VitePWA({
@@ -27,8 +34,19 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,json,jpg,jpeg,png,webp}"],
+        globIgnores: ["version.json"],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       },
     }),
+    {
+      name: "emit-app-version",
+      generateBundle() {
+        this.emitFile({
+          type: "asset",
+          fileName: "version.json",
+          source: JSON.stringify({ version: buildId }),
+        })
+      },
+    },
   ],
 })
