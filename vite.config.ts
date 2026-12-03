@@ -13,9 +13,10 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg"],
       manifest: {
-        name: "词汇冒险",
-        short_name: "词汇冒险",
+        name: "今日有芬",
+        short_name: "今日有芬",
         description: "英语默写、每日热身、间隔复习与奖励进度",
+        lang: "zh-CN",
         theme_color: "#f3f0e7",
         background_color: "#f3f0e7",
         display: "standalone",

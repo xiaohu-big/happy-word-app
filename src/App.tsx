@@ -62,13 +62,16 @@ import {
 } from "./ui"
 import {
   createWarmupEntries,
+  getBankLearnedCount,
   getLevel,
   getRandomExerciseKind,
+  getUniqueLearnedCount,
   isDue,
   loadWordCatalog,
   reviewWord,
   shuffle,
   wordKey,
+  wordIdentityFromProgressKey,
   wordsForBank,
 } from "./words"
 
@@ -129,6 +132,7 @@ export default function App() {
   const [confirmReset, setConfirmReset] = useState(false)
   const toastTimer = useRef<number | undefined>(undefined)
   const rewardBusy = useRef(false)
+  const authModeInitialized = useRef(false)
 
   const currentUser =
     store.users.find((user) => user.id === store.sessionUserId) || null
@@ -190,10 +194,10 @@ export default function App() {
   }, [cloudReady, store.users])
 
   useEffect(() => {
-    if (cloudReady && store.users.length && authMode === "register") {
-      setAuthMode("login")
-    }
-  }, [authMode, cloudReady, store.users.length])
+    if (!cloudReady || authModeInitialized.current) return
+    authModeInitialized.current = true
+    if (store.users.length) setAuthMode("login")
+  }, [cloudReady, store.users.length])
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -517,11 +521,18 @@ export default function App() {
     if (!item || !word) return
     const wasLearned = currentUser.learning.learned.includes(item.wordKey)
     const isNewPass = training.mode === "study" && correct && !wasLearned
-    const previousLevel = getLevel(currentUser.learning.learned.length) + 1
+    const learnedIdentity = wordIdentityFromProgressKey(item.wordKey)
+    const wasCountedInAnotherModule = currentUser.learning.learned.some(
+      (key) => wordIdentityFromProgressKey(key) === learnedIdentity,
+    )
+    const previousCount = getUniqueLearnedCount(currentUser.learning.learned)
+    const previousLevel = getLevel(previousCount) + 1
     const nextLearned = isNewPass
       ? [...currentUser.learning.learned, item.wordKey]
       : currentUser.learning.learned
-    const nextLevel = getLevel(nextLearned.length) + 1
+    const nextCount = getUniqueLearnedCount(nextLearned)
+    const nextLevel = getLevel(nextCount) + 1
+    const isNewUniqueWord = isNewPass && !wasCountedInAnotherModule
     const reached = REWARD_MILESTONES.filter(
       (milestone) =>
         milestone.level > previousLevel &&
@@ -542,7 +553,7 @@ export default function App() {
       dailyStats: {
         ...current.dailyStats,
         [today]: {
-          newWords: stat.newWords + (isNewPass ? 1 : 0),
+          newWords: stat.newWords + (isNewUniqueWord ? 1 : 0),
           reviews: stat.reviews + (training.mode === "review" ? 1 : 0),
           warmups: stat.warmups,
         },
@@ -562,7 +573,7 @@ export default function App() {
         : current,
     )
     if (reached.length) {
-      void triggerRewards(currentUser, reached, nextLearned.length)
+      void triggerRewards(currentUser, reached, nextCount)
     }
   }
 
@@ -652,6 +663,11 @@ export default function App() {
     updateLearning(currentUser.id, (current) => ({ ...current, bank }))
     setTraining(null)
     setScreen("home")
+    const title =
+      bank === "all"
+        ? catalog?.manifest.all.title
+        : catalog?.manifest.banks[bank].title
+    if (title) notify(`已切换到 ${title}`)
   }
 
   const chooseReward = (level: number, title: string) => {
@@ -756,13 +772,18 @@ export default function App() {
     return <LoadingScreen />
   }
 
-  const totalLearned = learning.learned.length
+  const totalLearned = getUniqueLearnedCount(learning.learned)
+  const bankLearned = getBankLearnedCount(learning.learned, learning.bank)
   const activeLevel = getLevel(totalLearned) + 1
   const learnedKeys = new Set(learning.learned)
   const bankTotal =
     learning.bank === "all"
       ? catalog.manifest.all.count
       : catalog.manifest.banks[learning.bank].count
+  const bankTitle =
+    learning.bank === "all"
+      ? catalog.manifest.all.title
+      : catalog.manifest.banks[learning.bank].title
   const activeWords = wordsForBank(catalog, learning.bank)
   const dueCount = activeWords.filter((word) => {
     const key = wordKey(learning.bank, word.word)
@@ -839,6 +860,7 @@ export default function App() {
             manifest={catalog.manifest}
             activeLevel={activeLevel}
             totalLearned={totalLearned}
+            bankLearned={bankLearned}
             bankTotal={bankTotal}
             dueCount={dueCount}
             todayNewWords={todayStat?.newWords || 0}
@@ -862,6 +884,7 @@ export default function App() {
               word={trainingWord}
               index={training.index}
               total={training.items.length}
+              moduleTitle={bankTitle}
               onNext={advanceStudyCard}
               onBack={() => {
                 setTraining(null)
@@ -877,7 +900,7 @@ export default function App() {
             <QuizScreen
               key={`study-${training.startedAt}-${training.index}`}
               title="默写新词"
-              description={`中文释义写英文 · ${training.index + 1}/${training.items.length}`}
+              description={`${bankTitle} · 中文释义写英文 · ${training.index + 1}/${training.items.length}`}
               word={trainingWord}
               kind={trainingItem.kind}
               pool={trainingPool}
@@ -897,6 +920,7 @@ export default function App() {
           <ReviewScreen
             learning={learning}
             words={activeWords}
+            moduleTitle={bankTitle}
             dueCount={dueCount}
             onStart={startReview}
             onBack={() => setScreen("home")}
@@ -906,7 +930,7 @@ export default function App() {
           <QuizScreen
             key={`review-${training.startedAt}-${training.index}`}
             title="间隔复习"
-            description={`${training.index + 1}/${training.items.length} · 混合题型`}
+            description={`${bankTitle} · ${training.index + 1}/${training.items.length} · 混合题型`}
             word={trainingWord}
             kind={trainingItem.kind}
             pool={trainingPool}

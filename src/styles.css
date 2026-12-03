@@ -572,6 +572,18 @@ p {
   overflow-wrap: anywhere;
 }
 
+.home-hero .home-hero__progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+}
+
+.home-hero__progress span {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .hero-actions {
   display: flex;
   align-items: center;
@@ -871,6 +883,39 @@ p {
   gap: 9px;
 }
 
+.current-bank-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 9px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  color: #214d39;
+  background: var(--green-soft);
+  border: 1px solid #b8d1bf;
+  border-left: 4px solid var(--green);
+  border-radius: 7px;
+}
+
+.current-bank-bar > span {
+  color: #557067;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.current-bank-bar strong {
+  min-width: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.current-bank-bar small {
+  grid-column: 1 / -1;
+  color: #557067;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
 .bank-card {
   display: flex;
   min-width: 0;
@@ -943,6 +988,16 @@ p {
 .bank-card__copy small {
   color: var(--muted);
   font-size: 10px;
+}
+
+.bank-card__current {
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  color: #fff;
+  background: var(--green);
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 850;
 }
 
 .reward-peek {
@@ -1343,6 +1398,20 @@ p {
   padding: 0 12px 17px;
 }
 
+.dictation-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.dictation-actions > * {
+  width: 100%;
+  min-width: 0;
+  padding-right: 10px;
+  padding-left: 10px;
+  white-space: nowrap;
+}
+
 .dictation-form label {
   display: grid;
   gap: 7px;
@@ -1429,6 +1498,12 @@ p {
   color: #7e322c;
   background: var(--coral-soft);
   border: 1px solid #e7b8ad;
+}
+
+.quiz-feedback--skipped {
+  color: #624c16;
+  background: var(--yellow-soft);
+  border: 1px solid #e4c66d;
 }
 
 @keyframes answer-in {

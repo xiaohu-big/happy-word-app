@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react"
 import { ChevronLeft, X } from "lucide-react"
 import type { ReactNode } from "react"
+import { APP_NAME } from "./config"
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
@@ -13,7 +14,7 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
         <path d="M42 54h12M42 66h12M75 54h11M75 66h11" stroke="#98a66d" strokeWidth="5" strokeLinecap="round" />
         <circle cx="91" cy="29" r="11" fill="#e66b4f" stroke="#263238" strokeWidth="4" />
       </svg>
-      {!compact && <span>词汇冒险</span>}
+      {!compact && <span>{APP_NAME}</span>}
     </div>
   )
 }

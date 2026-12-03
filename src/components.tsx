@@ -18,6 +18,7 @@ import {
   LockKeyhole,
   LogOut,
   RotateCcw,
+  SkipForward,
   Sparkles,
   Trophy,
   UserRound,
@@ -49,6 +50,7 @@ import type {
 } from "./types"
 import {
   getMeaningChoices,
+  getUniqueLearnedCount,
   isAnswerCorrect,
   isDue,
   wordKey,
@@ -301,6 +303,7 @@ export function HomeScreen({
   manifest,
   activeLevel,
   totalLearned,
+  bankLearned,
   bankTotal,
   dueCount,
   todayNewWords,
@@ -315,6 +318,7 @@ export function HomeScreen({
   manifest: Manifest
   activeLevel: number
   totalLearned: number
+  bankLearned: number
   bankTotal: number
   dueCount: number
   todayNewWords: number
@@ -341,7 +345,7 @@ export function HomeScreen({
     <div className="screen screen--home">
       <PageHeader
         title={`${user.username}，今天背了吗？`}
-        description="先背一轮，再默写检验"
+        description={`当前模块：${bankMeta.title} · 先背一轮，再默写检验`}
       />
 
       <section className="home-hero">
@@ -351,9 +355,12 @@ export function HomeScreen({
             <Sparkles size={14} /> 今日学习
           </span>
           <h1>{warmupNeeded ? "先唤醒记住的单词" : "先背一轮，再默写一遍"}</h1>
-          <p>
-            {bankMeta.title} · 已真正记住{" "}
-            {totalLearned.toLocaleString()} / {bankTotal.toLocaleString()}
+          <p className="home-hero__progress">
+            <span>
+              本模块已记住 {bankLearned.toLocaleString()} /{" "}
+              {bankTotal.toLocaleString()}
+            </span>
+            <span>累计记住 {totalLearned.toLocaleString()} 个不同单词</span>
           </p>
           <div className="hero-actions">
             <PrimaryButton icon={BookOpen} onClick={onStart}>
@@ -481,6 +488,14 @@ export function HomeScreen({
           </div>
           <BookOpen size={20} />
         </div>
+        <div className="current-bank-bar" aria-live="polite">
+          <span>当前选择</span>
+          <strong>{bankMeta.title}</strong>
+          <small>
+            本模块 {bankLearned.toLocaleString()} 词 · 累计{" "}
+            {totalLearned.toLocaleString()} 词
+          </small>
+        </div>
         <div className="bank-grid">
           {bankKeys.map((key) => {
             const meta = manifest.banks[key]
@@ -492,13 +507,16 @@ export function HomeScreen({
                 }`}
                 onClick={() => onBank(key)}
                 type="button"
+                aria-pressed={learning.bank === key}
               >
                 <span className="bank-card__dot" />
                 <span className="bank-card__copy">
                   <strong>{meta.short}</strong>
                   <small>{meta.count.toLocaleString()} 词</small>
                 </span>
-                {learning.bank === key && <Check size={17} />}
+                {learning.bank === key && (
+                  <span className="bank-card__current">当前</span>
+                )}
               </button>
             )
           })}
@@ -508,13 +526,16 @@ export function HomeScreen({
             }`}
             onClick={() => onBank("all")}
             type="button"
+            aria-pressed={learning.bank === "all"}
           >
             <span className="bank-card__dot" />
             <span className="bank-card__copy">
               <strong>综合</strong>
               <small>{manifest.all.count.toLocaleString()} 词</small>
             </span>
-            {learning.bank === "all" && <Check size={17} />}
+            {learning.bank === "all" && (
+              <span className="bank-card__current">当前</span>
+            )}
           </button>
         </div>
       </section>
@@ -551,12 +572,14 @@ export function StudyCardScreen({
   word,
   index,
   total,
+  moduleTitle,
   onNext,
   onBack,
 }: {
   word: Word
   index: number
   total: number
+  moduleTitle: string
   onNext: () => void
   onBack: () => void
 }) {
@@ -567,7 +590,7 @@ export function StudyCardScreen({
     <div className="screen screen--session">
       <PageHeader
         title="背诵新词"
-        description={`先看这一轮，再统一默写 · ${index + 1}/${total}`}
+        description={`当前词库：${moduleTitle} · 先看这一轮，再统一默写 · ${index + 1}/${total}`}
         onBack={onBack}
       />
       <div className="session-meter">
@@ -666,6 +689,7 @@ export function QuizScreen({
   const [selectedMeaning, setSelectedMeaning] = useState("")
   const [checked, setChecked] = useState(false)
   const [correct, setCorrect] = useState(false)
+  const [skipped, setSkipped] = useState(false)
   const choices = useMemo(
     () => (kind === "dictation" ? [] : getMeaningChoices(word, pool)),
     [kind, pool, word],
@@ -678,9 +702,18 @@ export function QuizScreen({
       kind === "dictation"
         ? isAnswerCorrect(answer, word.word)
         : answer === word.meaning
+    setSkipped(false)
     setCorrect(result)
     setChecked(true)
     onAnswer(result, answer)
+  }
+
+  const skipDictation = () => {
+    if (checked || kind !== "dictation") return
+    setSkipped(true)
+    setCorrect(false)
+    setChecked(true)
+    onAnswer(false, "")
   }
 
   return (
@@ -762,14 +795,19 @@ export function QuizScreen({
               />
             </label>
             {!checked && (
-              <PrimaryButton
-                type="submit"
-                icon={BookCheck}
-                disabled={!answerText.trim()}
-                full
-              >
-                检查拼写
-              </PrimaryButton>
+              <div className="dictation-actions">
+                <PrimaryButton
+                  type="submit"
+                  icon={BookCheck}
+                  disabled={!answerText.trim()}
+                  full
+                >
+                  检查拼写
+                </PrimaryButton>
+                <SecondaryButton icon={SkipForward} onClick={skipDictation} full>
+                  暂时跳过
+                </SecondaryButton>
+              </div>
             )}
           </form>
         ) : (
@@ -798,12 +836,22 @@ export function QuizScreen({
 
         {checked && (
           <div
-            className={`quiz-feedback ${correct ? "quiz-feedback--correct" : "quiz-feedback--wrong"}`}
+            className={`quiz-feedback ${
+              skipped
+                ? "quiz-feedback--skipped"
+                : correct
+                  ? "quiz-feedback--correct"
+                  : "quiz-feedback--wrong"
+            }`}
             aria-live="polite"
           >
-            <strong>{correct ? "回答正确" : "这次还差一点"}</strong>
+            <strong>
+              {skipped ? "已暂时跳过" : correct ? "回答正确" : "这次还差一点"}
+            </strong>
             <p>
-              {correct
+              {skipped
+                ? `正确答案：${word.word} · ${word.meaning}。本次不计入已记住，下一轮还会出现。`
+                : correct
                 ? kind === "dictation"
                   ? `拼写完成：${word.word}`
                   : `正确释义：${word.meaning}`
@@ -836,12 +884,14 @@ export function QuizScreen({
 export function ReviewScreen({
   learning,
   words,
+  moduleTitle,
   dueCount,
   onStart,
   onBack,
 }: {
   learning: LearningData
   words: Word[]
+  moduleTitle: string
   dueCount: number
   onStart: () => void
   onBack: () => void
@@ -854,7 +904,7 @@ export function ReviewScreen({
     <div className="screen">
       <PageHeader
         title="间隔复习"
-        description="到期单词会混合三种题目"
+        description={`当前词库：${moduleTitle} · 到期单词会混合三种题目`}
         onBack={onBack}
       />
       <section className="review-banner">
@@ -1249,7 +1299,7 @@ export function RecordsScreen({
           <span>奖励阶段</span>
         </div>
         <div>
-          <strong>{learning.learned.length}</strong>
+          <strong>{getUniqueLearnedCount(learning.learned)}</strong>
           <span>真正记住</span>
         </div>
         <div>

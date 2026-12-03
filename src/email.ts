@@ -37,7 +37,7 @@ export const sendRewardEmail = async (
       TEMPLATE_ID,
       {
         to_email: NOTIFICATION_EMAIL,
-        to_name: "词汇冒险奖励提醒",
+        to_name: `${APP_NAME}奖励提醒`,
         subject: `【${APP_NAME}】${username} 达到第 ${milestone.level} 级`,
         message: `${username} 已达到第 ${milestone.level} 级，累计记住 ${learnedCount} 个单词。本次奖励：${rewardTitle}。请按约定兑现。`,
         user_name: username,

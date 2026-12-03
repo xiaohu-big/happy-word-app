@@ -88,6 +88,25 @@ export const normalizeSpelling = (value: string) =>
     .replace(/\s+/g, " ")
     .toLocaleLowerCase("en-US")
 
+export const wordIdentityFromProgressKey = (key: string) => {
+  const separator = key.indexOf(":")
+  return normalizeSpelling(separator >= 0 ? key.slice(separator + 1) : key)
+}
+
+export const getUniqueLearnedCount = (learned: string[]) =>
+  new Set(learned.map(wordIdentityFromProgressKey)).size
+
+export const getBankLearnedCount = (
+  learned: string[],
+  bank: BankKey,
+) => {
+  const keys =
+    bank === "all"
+      ? learned
+      : learned.filter((key) => key.startsWith(`${bank}:`))
+  return getUniqueLearnedCount(keys)
+}
+
 export const isAnswerCorrect = (answer: string, expected: string) =>
   normalizeSpelling(answer) === normalizeSpelling(expected)
 
@@ -139,9 +158,14 @@ export const createWarmupEntries = (
   catalog: WordCatalog,
   size: number,
 ): WarmupEntry[] => {
-  const available = learning.learned.filter((key) =>
-    catalog.wordByProgressKey.has(key),
-  )
+  const seen = new Set<string>()
+  const available = learning.learned.filter((key) => {
+    if (!catalog.wordByProgressKey.has(key)) return false
+    const identity = wordIdentityFromProgressKey(key)
+    if (seen.has(identity)) return false
+    seen.add(identity)
+    return true
+  })
   if (!available.length) return []
   const chosen = shuffle(available).slice(0, Math.min(size, available.length))
   const kinds: ExerciseKind[] = shuffle([

@@ -90,7 +90,7 @@ Write-Output "Workflow published to main."
 
 $siteUrl = "https://$Owner.github.io/$Repository/"
 $repo = Invoke-GitHubApi -Method "PATCH" -Path "/repos/$Owner/$Repository" -Body @{
-  description = "双人英语词汇冒险 PWA - 源码来自 Gitee"
+  description = "今日有芬英语学习 PWA - 源码来自 Gitee"
   homepage = $siteUrl
 }
 if ($repo.Status -notin 200, 201) {
