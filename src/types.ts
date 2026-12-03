@@ -1,87 +1,142 @@
-export type ProfileId = "me" | "wife";
-export type BankKey = "gaokao" | "cet4" | "cet6" | "tem8" | "all";
-export type Screen = "home" | "study" | "review" | "rewards" | "records" | "settings";
+export type BankKey = "gaokao" | "cet4" | "cet6" | "tem8" | "all"
+export type ExerciseKind = "dictation" | "en-to-cn" | "audio-to-cn"
+export type Screen =
+  | "home"
+  | "study"
+  | "review"
+  | "daily"
+  | "rewards"
+  | "calendar"
+  | "records"
+  | "settings"
 
 export interface Word {
-  word: string;
-  rank: number;
-  meaning: string;
-  phonetic: string;
-  example?: string;
-  exampleCn?: string;
-  level?: BankKey;
+  word: string
+  rank: number
+  meaning: string
+  phonetic: string
+  example?: string
+  exampleCn?: string
+  level?: BankKey
 }
 
 export interface BankMeta {
-  title: string;
-  short: string;
-  file?: string;
-  count: number;
+  title: string
+  short: string
+  file?: string
+  count: number
 }
 
 export interface Manifest {
-  generatedAt: string;
-  source: string;
-  banks: Record<Exclude<BankKey, "all">, BankMeta>;
-  all: BankMeta;
+  generatedAt: string
+  source: string
+  banks: Record<Exclude<BankKey, "all">, BankMeta>
+  all: BankMeta
 }
 
-export interface Reward {
-  id: string;
-  level: number;
-  title: string;
-  note: string;
+export interface RewardMilestone {
+  id: string
+  level: number
+  label: string
+  note: string
+  options: string[]
 }
 
 export interface WordProgress {
-  stage: number;
-  streak: number;
-  correct: number;
-  wrong: number;
-  dueAt: number;
-  lastSeenAt: number;
-  lastResult: "known" | "again";
+  stage: number
+  streak: number
+  correct: number
+  wrong: number
+  dueAt: number
+  lastSeenAt: number
+  lastResult: "known" | "again"
 }
 
 export interface RewardRecord {
-  id: string;
-  rewardId: string;
-  level: number;
-  title: string;
-  note: string;
-  earnedAt: number;
-  email: "pending" | "sent" | "failed" | "off";
-  emailError?: string;
+  id: string
+  milestoneId: string
+  level: number
+  title: string
+  note: string
+  earnedAt: number
+  notification: "pending" | "sent" | "failed"
+  notificationError?: string
 }
 
-export interface Profile {
-  id: ProfileId;
-  name: string;
-  emoji: string;
-  bank: BankKey;
-  targetLevel: number;
-  wordsPerLevel: number;
-  dailyGoal: number;
-  rewards: Reward[];
-  records: RewardRecord[];
-  progress: Record<string, WordProgress>;
-  learned: string[];
-  lastStudyDate: string;
-  totalKnown: number;
-  totalAgain: number;
-  studyDates: string[];
-  dailyCounts: Record<string, number>;
+export interface WarmupEntry {
+  wordKey: string
+  kind: ExerciseKind
 }
 
-export interface Settings {
-  emailEnabled: boolean;
-  notificationEmail: string;
-  activeProfile: ProfileId;
-  sound: boolean;
+export interface WarmupAnswer {
+  kind: ExerciseKind
+  answer: string
+  correct: boolean
+  answeredAt: number
 }
 
-export interface AppState {
-  version: 1;
-  profiles: Record<ProfileId, Profile>;
-  settings: Settings;
+export interface WarmupSession {
+  date: string
+  entries: WarmupEntry[]
+  answers: Record<number, WarmupAnswer>
+  completedAt?: number
+}
+
+export interface DailyStat {
+  newWords: number
+  reviews: number
+  warmups: number
+}
+
+export interface LearningData {
+  bank: BankKey
+  progress: Record<string, WordProgress>
+  learned: string[]
+  records: RewardRecord[]
+  rewardChoices: Record<number, string>
+  warmups: Record<string, WarmupSession>
+  dailyStats: Record<string, DailyStat>
+  lastStudyAt: number
+  totalSpellingPass: number
+  totalMistakes: number
+}
+
+export interface UserAccount {
+  id: string
+  username: string
+  usernameKey: string
+  passwordHash: string
+  createdAt: number
+  lastLoginAt: number
+  learning: LearningData
+}
+
+export interface AppStore {
+  version: 2
+  users: UserAccount[]
+  sessionUserId: string | null
+  lastUsername: string
+  soundEnabled: boolean
+  onboardingUserIds: string[]
+}
+
+export interface WordCatalog {
+  manifest: Manifest
+  byBank: Record<Exclude<BankKey, "all">, Word[]>
+  all: Word[]
+  wordByProgressKey: Map<string, Word>
+}
+
+export interface TrainingItem {
+  wordKey: string
+  kind: ExerciseKind
+}
+
+export interface TrainingSession {
+  mode: "study" | "review"
+  items: TrainingItem[]
+  index: number
+  correct: number
+  wrong: number
+  startedAt: number
 }

@@ -1,35 +1,58 @@
-import { useState } from "react"
-import type { Dispatch, SetStateAction } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
+  ArrowRight,
+  BookCheck,
   BookOpen,
+  CalendarDays,
   Check,
+  ChevronLeft,
   ChevronRight,
   Clock3,
   Eye,
+  EyeOff,
+  Flame,
   Gift,
-  Languages,
-  Mail,
-  Pencil,
-  Plus,
+  Headphones,
+  KeyRound,
+  LoaderCircle,
+  LockKeyhole,
+  LogOut,
   RotateCcw,
-  Save,
   Sparkles,
-  Trash2,
   Trophy,
+  UserRound,
   Volume2,
   XCircle,
 } from "lucide-react"
-import { sendTestEmail } from "./email"
+import {
+  APP_NAME,
+  DAILY_NEW_WORD_LIMIT,
+  DAILY_WARMUP_SIZE,
+  REWARD_MILESTONES,
+  WORDS_PER_LEVEL,
+} from "./config"
+import {
+  currentMonthKey,
+  dateFromKey,
+  todayKey,
+} from "./state"
 import type {
-  AppState,
   BankKey,
+  DailyStat,
+  ExerciseKind,
+  LearningData,
   Manifest,
-  Profile,
-  Reward,
   RewardRecord,
   Screen,
+  UserAccount,
   Word,
 } from "./types"
+import {
+  getMeaningChoices,
+  isAnswerCorrect,
+  isDue,
+  wordKey,
+} from "./words"
 import {
   BrandMark,
   EmptyState,
@@ -39,7 +62,6 @@ import {
   ProgressBar,
   SecondaryButton,
 } from "./ui"
-import { isDue, wordKey } from "./words"
 
 const bankKeys = ["gaokao", "cet4", "cet6", "tem8"] as const
 const bankColors: Record<BankKey, string> = {
@@ -49,95 +71,247 @@ const bankColors: Record<BankKey, string> = {
   tem8: "coral",
   all: "ink",
 }
+const weekdays = ["一", "二", "三", "四", "五", "六", "日"]
 
-export function ProfileSwitch({
-  profile,
-  onSwitch,
+const speak = (text: string) => {
+  if (!("speechSynthesis" in window)) return
+  window.speechSynthesis.cancel()
+  const utterance = new SpeechSynthesisUtterance(text)
+  utterance.lang = "en-US"
+  utterance.rate = 0.82
+  window.speechSynthesis.speak(utterance)
+}
+
+const exerciseLabel = (kind: ExerciseKind) =>
+  kind === "dictation"
+    ? "中文释义写英文"
+    : kind === "en-to-cn"
+      ? "英文选中文"
+      : "听发音选中文"
+
+export function AuthScreen({
+  mode,
+  busy,
+  error,
+  lastUsername,
+  onModeChange,
+  onSubmit,
 }: {
-  profile: Profile
-  onSwitch: (id: Profile["id"]) => void
+  mode: "login" | "register"
+  busy: boolean
+  error: string
+  lastUsername: string
+  onModeChange: (mode: "login" | "register") => void
+  onSubmit: (username: string, password: string) => void
 }) {
+  const [username, setUsername] = useState(lastUsername)
+  const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
+
+  useEffect(() => {
+    if (lastUsername && !username) setUsername(lastUsername)
+  }, [lastUsername, username])
+
   return (
-    <div className="profile-switch" aria-label="切换使用者">
-      {(["me", "wife"] as const).map((id) => (
-        <button
-          key={id}
-          className={profile.id === id ? "active" : ""}
-          onClick={() => onSwitch(id)}
-          type="button"
+    <main className="auth-page">
+      <section className="auth-panel" aria-label="账户登录">
+        <div className="auth-brand">
+          <BrandMark />
+          <span className="auth-spark" aria-hidden="true">
+            <Sparkles size={18} />
+          </span>
+        </div>
+        <div className="auth-copy">
+          <span className="eyebrow">
+            <BookCheck size={14} /> 每天写对，才算记住
+          </span>
+          <h1>{mode === "login" ? "继续今天的单词" : "创建你的学习账户"}</h1>
+          <p>
+            {mode === "login"
+              ? "登录后会直接回到自己的学习进度。"
+              : "账户和学习记录保存在当前设备的浏览器中。"}
+          </p>
+        </div>
+
+        <div className="auth-tabs" role="tablist" aria-label="登录或注册">
+          <button
+            className={mode === "login" ? "active" : ""}
+            onClick={() => onModeChange("login")}
+            role="tab"
+            aria-selected={mode === "login"}
+            type="button"
+          >
+            登录
+          </button>
+          <button
+            className={mode === "register" ? "active" : ""}
+            onClick={() => onModeChange("register")}
+            role="tab"
+            aria-selected={mode === "register"}
+            type="button"
+          >
+            注册
+          </button>
+        </div>
+
+        <form
+          className="auth-form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!busy) onSubmit(username, password)
+          }}
         >
-          <span>{id === "me" ? "我" : "媳妇"}</span>
-        </button>
-      ))}
-    </div>
+          <label>
+            <span>用户名</span>
+            <span className="input-with-icon">
+              <UserRound size={18} />
+              <input
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                autoComplete="username"
+                maxLength={24}
+                placeholder="输入用户名"
+                required
+              />
+            </span>
+          </label>
+          <label>
+            <span>密码</span>
+            <span className="input-with-icon">
+              <KeyRound size={18} />
+              <input
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                type={showPassword ? "text" : "password"}
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                minLength={6}
+                placeholder="至少 6 位"
+                required
+              />
+              <button
+                className="password-toggle"
+                onClick={() => setShowPassword((visible) => !visible)}
+                type="button"
+                title={showPassword ? "隐藏密码" : "显示密码"}
+                aria-label={showPassword ? "隐藏密码" : "显示密码"}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </span>
+          </label>
+          {error && (
+            <p className="auth-error" role="alert">
+              {error}
+            </p>
+          )}
+          <PrimaryButton type="submit" disabled={busy} full>
+            {busy ? (
+              <>
+                <LoaderCircle className="spin" size={18} />
+                正在进入...
+              </>
+            ) : (
+              <>
+                {mode === "login" ? "登录" : "注册并开始"}
+                <ArrowRight size={18} />
+              </>
+            )}
+          </PrimaryButton>
+        </form>
+        <p className="auth-local-note">
+          <LockKeyhole size={13} /> 同一设备会保持登录状态
+        </p>
+      </section>
+    </main>
   )
 }
 
 export function HomeScreen({
-  profile,
+  user,
+  learning,
   manifest,
   activeLevel,
   totalLearned,
   bankTotal,
   dueCount,
-  dailyCount,
+  todayNewWords,
   onStart,
+  onWarmup,
   onReview,
   onNavigate,
   onBank,
 }: {
-  profile: Profile
+  user: UserAccount
+  learning: LearningData
   manifest: Manifest
   activeLevel: number
   totalLearned: number
   bankTotal: number
   dueCount: number
-  dailyCount: number
+  todayNewWords: number
   onStart: () => void
+  onWarmup: () => void
   onReview: () => void
   onNavigate: (screen: Screen) => void
   onBank: (bank: BankKey) => void
 }) {
-  const currentProgress = totalLearned % profile.wordsPerLevel
-  const remaining = profile.wordsPerLevel - currentProgress
-  const nextReward = profile.rewards.find((reward) => reward.level > activeLevel)
-  const bankMeta = profile.bank === "all" ? manifest.all : manifest.banks[profile.bank]
+  const today = todayKey()
+  const todayStat = learning.dailyStats[today]
+  const warmup = learning.warmups[today]
+  const warmupAnswered = Object.keys(warmup?.answers || {}).length
+  const warmupNeeded = totalLearned > 0 && !warmup?.completedAt
+  const levelProgress = totalLearned % WORDS_PER_LEVEL
+  const remaining = WORDS_PER_LEVEL - levelProgress
+  const nextReward = REWARD_MILESTONES.find(
+    (milestone) => milestone.level > activeLevel,
+  )
+  const bankMeta =
+    learning.bank === "all" ? manifest.all : manifest.banks[learning.bank]
 
   return (
     <div className="screen screen--home">
       <PageHeader
-        title={`${profile.id === "me" ? "你好" : "媳妇好"}，${profile.name}`}
-        description="今天也只刷一小步"
+        title={`${user.username}，今天写对了吗？`}
+        description="拼写正确，才算真正记住"
       />
 
       <section className="home-hero">
         <div className="hero-lines" aria-hidden="true" />
         <div className="home-hero__copy">
           <span className="eyebrow">
-            <Sparkles size={14} /> 今日小冒险
+            <Sparkles size={14} /> 今日学习
           </span>
-          <h1>
-            {profile.id === "wife"
-              ? "今天也来闯两关"
-              : "把单词变成你的小胜利"}
-          </h1>
+          <h1>{warmupNeeded ? "先唤醒记住的单词" : "把答案亲手写出来"}</h1>
           <p>
-            {bankMeta.title} · 已掌握{" "}
+            {bankMeta.title} · 已真正记住{" "}
             {totalLearned.toLocaleString()} / {bankTotal.toLocaleString()}
           </p>
           <div className="hero-actions">
             <PrimaryButton icon={BookOpen} onClick={onStart}>
-              开始刷词
+              {warmupNeeded ? "从 5 词热身开始" : "开始今日学习"}
             </PrimaryButton>
-            <button className="text-button" onClick={onReview} type="button">
-              <RotateCcw size={16} /> 复习 {dueCount}
+            <button
+              className="text-button"
+              onClick={warmupNeeded ? onWarmup : onReview}
+              type="button"
+            >
+              {warmupNeeded ? (
+                <>
+                  <Headphones size={16} /> 热身 {warmupAnswered}/
+                  {warmup?.entries.length || DAILY_WARMUP_SIZE}
+                </>
+              ) : (
+                <>
+                  <RotateCcw size={16} /> 到期复习 {dueCount}
+                </>
+              )}
             </button>
           </div>
         </div>
-        <div className="level-orbit" aria-label={`当前第 ${activeLevel + 1} 关`}>
+        <div className="level-orbit" aria-label={`当前第 ${activeLevel} 级`}>
           <div className="level-orbit__sun">
             <span>LV.</span>
-            <strong>{activeLevel + 1}</strong>
+            <strong>{activeLevel}</strong>
           </div>
           <div className="level-orbit__ring" />
           <span className="level-orbit__star">✦</span>
@@ -146,29 +320,40 @@ export function HomeScreen({
 
       <section className="home-progress">
         <div>
-          <small>当前关卡进度</small>
+          <small>本级进度</small>
           <strong>
-            {currentProgress} / {profile.wordsPerLevel}
+            {levelProgress} / {WORDS_PER_LEVEL}
           </strong>
         </div>
-        <ProgressBar value={(currentProgress / profile.wordsPerLevel) * 100} />
-        <span>下一关还差 {remaining} 词</span>
+        <ProgressBar value={(levelProgress / WORDS_PER_LEVEL) * 100} />
+        <span>再记 {remaining} 词升级</span>
+      </section>
+
+      <section className="next-level-callout">
+        <span className="next-level-callout__icon">
+          <Flame size={20} />
+        </span>
+        <div>
+          <strong>还需真正记住 {remaining} 个单词</strong>
+          <span>才能升到 LV.{activeLevel + 1}</span>
+        </div>
+        <Trophy size={20} />
       </section>
 
       <section className="quick-stats">
         <div>
           <span className="stat-icon stat-icon--flame">
-            <Sparkles size={19} />
+            <BookCheck size={19} />
           </span>
-          <strong>{profile.studyDates.length}</strong>
-          <span>学习天数</span>
+          <strong>{todayNewWords}</strong>
+          <span>今日新记住</span>
         </div>
         <div>
           <span className="stat-icon stat-icon--green">
-            <Check size={19} />
+            <Headphones size={19} />
           </span>
-          <strong>{dailyCount}</strong>
-          <span>今日记录</span>
+          <strong>{warmupAnswered}</strong>
+          <span>今日热身</span>
         </div>
         <div>
           <span className="stat-icon stat-icon--blue">
@@ -179,13 +364,53 @@ export function HomeScreen({
         </div>
       </section>
 
+      <section className="today-plan">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">今日路线</span>
+            <h2>先复习，再记新词</h2>
+          </div>
+          <BookOpen size={20} />
+        </div>
+        <button className="plan-row" onClick={onWarmup} type="button">
+          <span className="plan-row__number">01</span>
+          <span>
+            <strong>每日 5 词热身</strong>
+            <small>
+              {warmup?.completedAt
+                ? "今天已完成"
+                : totalLearned
+                  ? `${warmupAnswered} / ${warmup?.entries.length || DAILY_WARMUP_SIZE}`
+                  : "第一轮学习从新词开始"}
+            </small>
+          </span>
+          {warmup?.completedAt ? <Check size={19} /> : <ChevronRight size={19} />}
+        </button>
+        <button className="plan-row" onClick={onStart} type="button">
+          <span className="plan-row__number">02</span>
+          <span>
+            <strong>中文释义默写英文</strong>
+            <small>本轮最多 {DAILY_NEW_WORD_LIMIT} 个新词</small>
+          </span>
+          <ChevronRight size={19} />
+        </button>
+        <button className="plan-row" onClick={onReview} type="button">
+          <span className="plan-row__number">03</span>
+          <span>
+            <strong>间隔复习</strong>
+            <small>{dueCount ? `${dueCount} 个单词到期` : "今天没有到期单词"}</small>
+          </span>
+          <ChevronRight size={19} />
+        </button>
+      </section>
+
       <section className="section-block">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">切换路线</span>
-            <h2>我的词库</h2>
+            <span className="eyebrow">学习词库</span>
+            <h2>选择今天的路线</h2>
           </div>
-          <Languages size={20} />
+          <BookOpen size={20} />
         </div>
         <div className="bank-grid">
           {bankKeys.map((key) => {
@@ -194,7 +419,7 @@ export function HomeScreen({
               <button
                 key={key}
                 className={`bank-card bank-card--${bankColors[key]} ${
-                  profile.bank === key ? "selected" : ""
+                  learning.bank === key ? "selected" : ""
                 }`}
                 onClick={() => onBank(key)}
                 type="button"
@@ -204,13 +429,13 @@ export function HomeScreen({
                   <strong>{meta.short}</strong>
                   <small>{meta.count.toLocaleString()} 词</small>
                 </span>
-                {profile.bank === key && <Check size={17} />}
+                {learning.bank === key && <Check size={17} />}
               </button>
             )
           })}
           <button
             className={`bank-card bank-card--${bankColors.all} ${
-              profile.bank === "all" ? "selected" : ""
+              learning.bank === "all" ? "selected" : ""
             }`}
             onClick={() => onBank("all")}
             type="button"
@@ -220,7 +445,7 @@ export function HomeScreen({
               <strong>综合</strong>
               <small>{manifest.all.count.toLocaleString()} 词</small>
             </span>
-            {profile.bank === "all" && <Check size={17} />}
+            {learning.bank === "all" && <Check size={17} />}
           </button>
         </div>
       </section>
@@ -234,116 +459,220 @@ export function HomeScreen({
           <Gift size={22} />
         </span>
         <span>
-          <strong>下一份奖励</strong>
-          <small>{nextReward?.title || "全部奖励已解锁"}</small>
+          <strong>{nextReward ? `LV.${nextReward.level} 奖励` : "奖励阶段"}</strong>
+          <small>{nextReward?.label || "全部奖励阶段已达成"}</small>
         </span>
         <span className="reward-peek__level">
-          {nextReward ? `LV.${nextReward.level}` : "完成"}
+          {nextReward
+            ? `${(nextReward.level - 1) * WORDS_PER_LEVEL} 词`
+            : "完成"}
         </span>
         <ChevronRight size={19} />
       </button>
+
+      <p className="home-footnote">
+        今日累计新记住 {todayStat?.newWords || 0} 个单词 ·{" "}
+        {learning.records.length} 份奖励记录
+      </p>
     </div>
   )
 }
 
-export function SessionScreen({
-  profile,
-  words,
+export function QuizScreen({
+  title,
+  description,
+  word,
+  kind,
+  pool,
   index,
-  revealed,
-  mode,
+  total,
   known,
-  again,
-  onReveal,
+  wrong,
   onAnswer,
+  onAdvance,
   onBack,
+  finalLabel = "完成本轮",
 }: {
-  profile: Profile
-  words: Word[]
+  title: string
+  description: string
+  word: Word
+  kind: ExerciseKind
+  pool: Word[]
   index: number
-  revealed: boolean
-  mode: "study" | "review"
+  total: number
   known: number
-  again: number
-  onReveal: () => void
-  onAnswer: (correct: boolean) => void
+  wrong: number
+  onAnswer: (correct: boolean, answer: string) => void
+  onAdvance: () => void
   onBack: () => void
+  finalLabel?: string
 }) {
-  const word = words[index]
-  const speak = (text: string) => {
-    if (!("speechSynthesis" in window)) return
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = "en-US"
-    utterance.rate = 0.82
-    window.speechSynthesis.speak(utterance)
-  }
+  const [answerText, setAnswerText] = useState("")
+  const [selectedMeaning, setSelectedMeaning] = useState("")
+  const [checked, setChecked] = useState(false)
+  const [correct, setCorrect] = useState(false)
+  const choices = useMemo(
+    () => (kind === "dictation" ? [] : getMeaningChoices(word, pool)),
+    [kind, pool, word],
+  )
+  const isLast = index >= total - 1
 
-  if (!word) {
-    return (
-      <EmptyState
-        icon={BookOpen}
-        title="这一轮结束了"
-        text="回到今日页，看看下一步。"
-      />
-    )
+  const checkAnswer = (answer = answerText) => {
+    if (checked) return
+    const result =
+      kind === "dictation"
+        ? isAnswerCorrect(answer, word.word)
+        : answer === word.meaning
+    setCorrect(result)
+    setChecked(true)
+    onAnswer(result, answer)
   }
-
-  const progress = profile.progress[wordKey(profile.bank, word.word)]
 
   return (
     <div className="screen screen--session">
       <PageHeader
-        title={mode === "review" ? "复习一下" : "刷词时间"}
-        description={`${
-          profile.bank === "all" ? "综合" : profile.bank.toUpperCase()
-        } · ${index + 1} / ${words.length}`}
+        title={title}
+        description={description}
         onBack={onBack}
       />
       <div className="session-meter">
-        <ProgressBar value={(index / Math.max(words.length, 1)) * 100} />
+        <ProgressBar value={(index / Math.max(total, 1)) * 100} />
         <div className="session-counts">
           <span>
             <Check size={14} /> {known}
           </span>
           <span>
-            <XCircle size={14} /> {again}
+            <XCircle size={14} /> {wrong}
           </span>
         </div>
       </div>
 
-      <section
-        className={`flashcard ${revealed ? "flashcard--revealed" : ""}`}
-        onClick={onReveal}
-      >
-        <div className="flashcard__top">
-          <span>{word.level ? word.level.toUpperCase() : "WORD"}</span>
-          <span>#{word.rank}</span>
+      <section className={`quiz-card quiz-card--${kind}`}>
+        <div className="quiz-card__top">
+          <span>{exerciseLabel(kind)}</span>
+          <span>
+            {index + 1} / {total}
+          </span>
         </div>
-        <div className="flashcard__word">
-          <h1>{word.word}</h1>
-          {word.phonetic && <p className="phonetic">{word.phonetic}</p>}
-          <button
-            className="speaker-button"
-            onClick={(event) => {
-              event.stopPropagation()
-              speak(word.word)
-            }}
-            aria-label="朗读单词"
-            type="button"
-          >
-            <Volume2 size={21} />
-          </button>
-        </div>
-        {!revealed ? (
-          <div className="flashcard__hint">
-            <Eye size={18} />
-            <span>点一下，看看它是什么意思</span>
+
+        {kind === "dictation" ? (
+          <div className="dictation-prompt">
+            <span className="eyebrow">中文释义</span>
+            <h1>{word.meaning || "暂无释义"}</h1>
+            <p>{word.phonetic || "根据释义写出英文单词"}</p>
+            <button
+              className="speaker-button speaker-button--inline"
+              onClick={() => speak(word.word)}
+              aria-label="听发音"
+              title="听发音"
+              type="button"
+            >
+              <Volume2 size={20} />
+            </button>
+          </div>
+        ) : kind === "en-to-cn" ? (
+          <div className="word-prompt">
+            <span className="eyebrow">英文单词</span>
+            <h1>{word.word}</h1>
+            <div className="word-prompt__tools">
+              {word.phonetic && <span className="phonetic">{word.phonetic}</span>}
+              <button
+                className="speaker-button speaker-button--inline"
+                onClick={() => speak(word.word)}
+                aria-label="听发音"
+                title="听发音"
+                type="button"
+              >
+                <Volume2 size={20} />
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="flashcard__answer">
-            <span className="eyebrow">释义</span>
-            <p>{word.meaning || "这个词还没有中文释义。"}</p>
+          <div className="audio-prompt">
+            <button
+              className="audio-prompt__button"
+              onClick={() => speak(word.word)}
+              aria-label="播放单词发音"
+              title="播放单词发音"
+              type="button"
+            >
+              <Headphones size={34} />
+            </button>
+            <strong>听发音，选择中文释义</strong>
+            {checked && <span>发音单词：{word.word}</span>}
+          </div>
+        )}
+
+        {kind === "dictation" ? (
+          <form
+            className="dictation-form"
+            onSubmit={(event) => {
+              event.preventDefault()
+              checkAnswer()
+            }}
+          >
+            <label>
+              英文拼写
+              <input
+                value={answerText}
+                onChange={(event) => setAnswerText(event.target.value)}
+                placeholder="输入完整英文单词"
+                autoCapitalize="none"
+                autoCorrect="off"
+                autoComplete="off"
+                spellCheck={false}
+                disabled={checked}
+                autoFocus
+              />
+            </label>
+            {!checked && (
+              <PrimaryButton
+                type="submit"
+                icon={BookCheck}
+                disabled={!answerText.trim()}
+                full
+              >
+                检查拼写
+              </PrimaryButton>
+            )}
+          </form>
+        ) : (
+          <div className="meaning-options" role="group" aria-label="选择中文释义">
+            {choices.map((meaning) => (
+              <button
+                key={meaning}
+                className={`${selectedMeaning === meaning ? "selected" : ""} ${
+                  checked && meaning === word.meaning ? "correct" : ""
+                } ${
+                  checked && selectedMeaning === meaning && !correct ? "wrong" : ""
+                }`}
+                onClick={() => {
+                  if (checked) return
+                  setSelectedMeaning(meaning)
+                  checkAnswer(meaning)
+                }}
+                disabled={checked}
+                type="button"
+              >
+                {meaning}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {checked && (
+          <div
+            className={`quiz-feedback ${correct ? "quiz-feedback--correct" : "quiz-feedback--wrong"}`}
+            aria-live="polite"
+          >
+            <strong>{correct ? "回答正确" : "这次还差一点"}</strong>
+            <p>
+              {correct
+                ? kind === "dictation"
+                  ? `拼写完成：${word.word}`
+                  : `正确释义：${word.meaning}`
+                : `正确答案：${word.word} · ${word.meaning}`}
+            </p>
             {word.example && (
               <div className="example">
                 <strong>{word.example}</strong>
@@ -352,55 +681,44 @@ export function SessionScreen({
             )}
           </div>
         )}
-        <div className="flashcard__bottom">
-          <span>{progress ? `复习阶段 ${progress.stage + 1} / 6` : "新词"}</span>
-          <span>{revealed ? "已揭晓" : "点击揭晓"}</span>
-        </div>
       </section>
 
-      {revealed ? (
-        <div className="answer-actions">
-          <SecondaryButton icon={RotateCcw} onClick={() => onAnswer(false)} full>
-            还不熟
-          </SecondaryButton>
-          <PrimaryButton icon={Check} onClick={() => onAnswer(true)} full>
-            记住了
-          </PrimaryButton>
-        </div>
-      ) : (
-        <PrimaryButton icon={Eye} onClick={onReveal} full>
-          看释义
+      {checked && (
+        <PrimaryButton icon={ArrowRight} onClick={onAdvance} full>
+          {isLast ? finalLabel : "下一词"}
         </PrimaryButton>
       )}
       <p className="session-tip">
-        答对 {profile.wordsPerLevel} 个新词升一级，达到奖励关卡会自动通知。
+        {kind === "dictation"
+          ? "拼写完全正确才会计入已记住，大小写和首尾空格不影响判断。"
+          : "根据客观题目作答，答错会缩短这道单词的下次复习间隔。"}
       </p>
     </div>
   )
 }
 
 export function ReviewScreen({
-  profile,
+  learning,
   words,
   dueCount,
   onStart,
   onBack,
 }: {
-  profile: Profile
+  learning: LearningData
   words: Word[]
   dueCount: number
   onStart: () => void
   onBack: () => void
 }) {
   const dueWords = words
-    .filter((word) => isDue(profile.progress[wordKey(profile.bank, word.word)]))
+    .filter((word) => isDue(learning.progress[wordKey(learning.bank, word.word)]))
     .slice(0, 8)
 
   return (
     <div className="screen">
       <PageHeader
         title="间隔复习"
-        description="今天到期，明天轻松"
+        description="到期单词会混合三种题目"
         onBack={onBack}
       />
       <section className="review-banner">
@@ -410,8 +728,8 @@ export function ReviewScreen({
           <h2>{dueCount ? "现在适合过一遍" : "今天的复习清空了"}</h2>
           <p>
             {dueCount
-              ? "答对会拉开下次复习间隔，答错会尽快再见。"
-              : "新词学完后，这里会自动出现复习任务。"}
+              ? "完成复习后，系统会按答题结果安排下一次出现时间。"
+              : "新词记住后，这里会自动出现后续复习任务。"}
           </p>
         </div>
       </section>
@@ -423,7 +741,7 @@ export function ReviewScreen({
       >
         {dueCount ? "开始复习" : "暂时没有任务"}
       </PrimaryButton>
-      <section className="section-block">
+      <section className="section-block section-block--spaced">
         <div className="section-heading">
           <div>
             <span className="eyebrow">复习队列</span>
@@ -443,8 +761,8 @@ export function ReviewScreen({
         ) : (
           <EmptyState
             icon={Check}
-            title="复习干干净净"
-            text="学新词时选择“还不熟”，它会重新回到这里。"
+            title="暂时不用复习"
+            text="继续默写新词，到期后会自动排进这里。"
           />
         )}
       </section>
@@ -453,203 +771,309 @@ export function ReviewScreen({
 }
 
 export function RewardsScreen({
-  profile,
-  level,
-  onUpdate,
+  learning,
+  activeLevel,
+  onChoice,
+  onRecords,
 }: {
-  profile: Profile
-  level: number
-  onUpdate: (rewards: Reward[]) => void
+  learning: LearningData
+  activeLevel: number
+  onChoice: (level: number, title: string) => void
+  onRecords: () => void
 }) {
-  const [title, setTitle] = useState("")
-  const [note, setNote] = useState("")
-  const [levelInput, setLevelInput] = useState(String(level + 3))
-  const [formError, setFormError] = useState("")
-  const [pendingDelete, setPendingDelete] = useState<Reward | null>(null)
-
-  const addReward = () => {
-    const target = Number(levelInput)
-    if (!title.trim()) {
-      setFormError("先写下想给自己的奖励。")
-      return
-    }
-    if (!Number.isFinite(target) || target <= level) {
-      setFormError(`解锁关卡需要高于当前第 ${level + 1} 关。`)
-      return
-    }
-    onUpdate(
-      [
-        ...profile.rewards,
-        {
-          id: `r-${Date.now()}`,
-          level: Math.round(target),
-          title: title.trim(),
-          note: note.trim(),
-        },
-      ].sort((a, b) => a.level - b.level),
-    )
-    setTitle("")
-    setNote("")
-    setLevelInput(String(Math.round(target) + 3))
-    setFormError("")
-  }
-
-  const removeReward = () => {
-    if (!pendingDelete) return
-    onUpdate(profile.rewards.filter((reward) => reward.id !== pendingDelete.id))
-    setPendingDelete(null)
-  }
-
   return (
     <div className="screen">
-      <PageHeader title="奖励清单" description="自己定目标，到了就兑现" />
+      <PageHeader
+        title="奖励清单"
+        description={`每 ${WORDS_PER_LEVEL} 个单词升一级`}
+        action={
+          <button
+            className="icon-button"
+            onClick={onRecords}
+            title="查看奖励记录"
+            aria-label="查看奖励记录"
+            type="button"
+          >
+            <Trophy size={19} />
+          </button>
+        }
+      />
       <section className="reward-summary">
         <span className="reward-summary__icon">
           <Gift size={23} />
         </span>
         <div>
-          <strong>当前第 {level + 1} 关</strong>
-          <span>每 {profile.wordsPerLevel} 个新词升一级</span>
+          <strong>当前 LV.{activeLevel}</strong>
+          <span>达到奖励阶段时会立即提示</span>
         </div>
         <span className="reward-summary__count">
-          {profile.records.length} 份已获得
+          {learning.records.length} 份已解锁
         </span>
       </section>
+
       <section className="reward-list">
-        {profile.rewards.map((reward) => {
-          const reached = level >= reward.level
+        {REWARD_MILESTONES.map((milestone) => {
+          const record = learning.records.find(
+            (item) => item.milestoneId === milestone.id,
+          )
+          const reached = activeLevel >= milestone.level
+          const selected =
+            record?.title ||
+            learning.rewardChoices[milestone.level] ||
+            milestone.options[0]
           return (
-            <div
-              className={`reward-row ${reached ? "reached" : ""}`}
-              key={reward.id}
+            <article
+              className={`reward-row reward-row--milestone ${
+                reached ? "reached" : ""
+              }`}
+              key={milestone.id}
             >
-              <div className="reward-row__level">LV.{reward.level}</div>
+              <div className="reward-row__level">LV.{milestone.level}</div>
               <div className="reward-row__copy">
-                <strong>{reward.title}</strong>
-                <p>{reward.note || "到点兑现"}</p>
+                <strong>{milestone.label}</strong>
+                <p>
+                  {(milestone.level - 1) * WORDS_PER_LEVEL} 词解锁 ·{" "}
+                  {milestone.note}
+                </p>
+                {milestone.options.length > 1 && (
+                  <div className="reward-choice" aria-label="选择奖励内容">
+                    {milestone.options.map((option) => (
+                      <button
+                        key={option}
+                        className={selected === option ? "active" : ""}
+                        onClick={() => onChoice(milestone.level, option)}
+                        disabled={Boolean(record)}
+                        type="button"
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <span className="reward-row__status">
-                {reached ? <Check size={18} /> : <Trophy size={18} />}
+                {record ? (
+                  <Check size={18} />
+                ) : reached ? (
+                  <Gift size={18} />
+                ) : (
+                  <LockKeyhole size={17} />
+                )}
               </span>
-              <button
-                className="icon-button icon-button--quiet"
-                onClick={() => setPendingDelete(reward)}
-                aria-label={`删除奖励 ${reward.title}`}
-                type="button"
-              >
-                <Trash2 size={16} />
-              </button>
-            </div>
+            </article>
           )
         })}
-        {!profile.rewards.length && (
-          <EmptyState
-            icon={Gift}
-            title="还没有奖励"
-            text="在下面写下第一个让你期待的小目标。"
-          />
-        )}
       </section>
 
-      <section className="form-card">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">新奖励</span>
-            <h2>给自己一个盼头</h2>
-          </div>
-          <Sparkles size={19} />
-        </div>
-        <label>
-          奖励内容
-          <input
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="例如：一顿火锅"
-            maxLength={40}
-          />
-        </label>
-        <label>
-          奖励说明
-          <input
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            placeholder="写点让你期待的"
-            maxLength={80}
-          />
-        </label>
-        <label>
-          解锁关卡
-          <input
-            type="number"
-            min={level + 1}
-            value={levelInput}
-            onChange={(event) => setLevelInput(event.target.value)}
-          />
-        </label>
-        {formError && <p className="form-error">{formError}</p>}
-        <PrimaryButton icon={Plus} onClick={addReward} full>
-          加入奖励清单
-        </PrimaryButton>
-      </section>
-
-      {pendingDelete && (
-        <Modal
-          title="删除这份奖励？"
-          onClose={() => setPendingDelete(null)}
-          tone="danger"
-          footer={
-            <>
-              <SecondaryButton onClick={() => setPendingDelete(null)}>
-                保留
-              </SecondaryButton>
-              <PrimaryButton onClick={removeReward}>删除</PrimaryButton>
-            </>
-          }
-        >
-          <p className="modal-copy">
-            “{pendingDelete.title}”会从奖励清单移除，已获得的记录仍会保留。
-          </p>
-        </Modal>
-      )}
+      <button className="records-link" onClick={onRecords} type="button">
+        <Trophy size={19} />
+        <span>
+          <strong>查看奖励记录</strong>
+          <small>已经到达的阶段都会保留在这里</small>
+        </span>
+        <ChevronRight size={19} />
+      </button>
     </div>
   )
 }
 
-export function RecordsScreen({ profile }: { profile: Profile }) {
-  const records = [...profile.records].sort((a, b) => b.earnedAt - a.earnedAt)
+export function CalendarScreen({
+  learning,
+}: {
+  learning: LearningData
+}) {
+  const today = new Date()
+  const [month, setMonth] = useState(
+    () => new Date(today.getFullYear(), today.getMonth(), 1),
+  )
+  const [selectedDate, setSelectedDate] = useState(todayKey())
+  const year = month.getFullYear()
+  const monthIndex = month.getMonth()
+  const leading = (new Date(year, monthIndex, 1).getDay() + 6) % 7
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate()
+  const cells: Array<number | null> = [
+    ...Array.from({ length: leading }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
+  ]
+  while (cells.length % 7 !== 0) cells.push(null)
+
+  const monthPrefix = currentMonthKey(month)
+  const monthNewWords = Object.entries(learning.dailyStats)
+    .filter(([date]) => date.startsWith(monthPrefix))
+    .reduce((sum, [, stat]) => sum + stat.newWords, 0)
+  const monthStudyDays = Object.entries(learning.dailyStats).filter(
+    ([date, stat]) => date.startsWith(monthPrefix) && stat.newWords > 0,
+  ).length
+  const selectedStat = learning.dailyStats[selectedDate]
+  let streak = 0
+  const cursor = new Date(today)
+  if (!learning.dailyStats[todayKey(cursor)]?.newWords) {
+    cursor.setDate(cursor.getDate() - 1)
+  }
+  while (learning.dailyStats[todayKey(cursor)]?.newWords) {
+    streak += 1
+    cursor.setDate(cursor.getDate() - 1)
+  }
+
+  const changeMonth = (offset: number) => {
+    setMonth(new Date(year, monthIndex + offset, 1))
+  }
 
   return (
     <div className="screen">
-      <PageHeader title="奖励记录" description={`${profile.name}的成就存档`} />
+      <PageHeader
+        title="学习日历"
+        description="每天真正记住的单词数"
+      />
+      <section className="calendar-summary">
+        <div>
+          <span>本月新记住</span>
+          <strong>{monthNewWords}</strong>
+        </div>
+        <div>
+          <span>本月学习</span>
+          <strong>{monthStudyDays} 天</strong>
+        </div>
+        <div>
+          <span>连续学习</span>
+          <strong>{streak} 天</strong>
+        </div>
+      </section>
+
+      <section className="calendar-card">
+        <div className="calendar-card__header">
+          <button
+            className="icon-button"
+            onClick={() => changeMonth(-1)}
+            title="上个月"
+            aria-label="上个月"
+            type="button"
+          >
+            <ChevronLeft size={19} />
+          </button>
+          <strong>
+            {year} 年 {monthIndex + 1} 月
+          </strong>
+          <button
+            className="icon-button"
+            onClick={() => changeMonth(1)}
+            title="下个月"
+            aria-label="下个月"
+            type="button"
+          >
+            <ChevronRight size={19} />
+          </button>
+        </div>
+        <div className="calendar-weekdays">
+          {weekdays.map((day) => (
+            <span key={day}>{day}</span>
+          ))}
+        </div>
+        <div className="calendar-grid">
+          {cells.map((day, index) => {
+            if (!day) return <span className="calendar-day calendar-day--empty" key={`empty-${index}`} />
+            const key = `${monthPrefix}-${String(day).padStart(2, "0")}`
+            const stat = learning.dailyStats[key]
+            const isToday = key === todayKey()
+            return (
+              <button
+                className={`calendar-day ${stat?.newWords ? "has-words" : ""} ${
+                  selectedDate === key ? "selected" : ""
+                } ${isToday ? "today" : ""}`}
+                key={key}
+                onClick={() => setSelectedDate(key)}
+                type="button"
+                aria-label={`${monthIndex + 1}月${day}日，记住 ${stat?.newWords || 0} 个单词`}
+              >
+                <span>{day}</span>
+                {stat?.newWords ? <strong>{stat.newWords}</strong> : <i />}
+              </button>
+            )
+          })}
+        </div>
+        <p className="calendar-legend">
+          <span />
+          有学习记录的日期
+        </p>
+      </section>
+
+      <SelectedDayCard date={selectedDate} stat={selectedStat} />
+    </div>
+  )
+}
+
+function SelectedDayCard({
+  date,
+  stat,
+}: {
+  date: string
+  stat?: DailyStat
+}) {
+  const parsed = dateFromKey(date)
+  return (
+    <section className="day-detail">
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">当日记录</span>
+          <h2>
+            {parsed.getMonth() + 1} 月 {parsed.getDate()} 日
+          </h2>
+        </div>
+        <CalendarDays size={19} />
+      </div>
+      <div className="day-detail__stats">
+        <div>
+          <strong>{stat?.newWords || 0}</strong>
+          <span>新记住</span>
+        </div>
+        <div>
+          <strong>{stat?.warmups || 0}</strong>
+          <span>热身答题</span>
+        </div>
+        <div>
+          <strong>{stat?.reviews || 0}</strong>
+          <span>复习答题</span>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function RecordsScreen({
+  learning,
+}: {
+  learning: LearningData
+}) {
+  const records = [...learning.records].sort((a, b) => b.earnedAt - a.earnedAt)
+
+  return (
+    <div className="screen">
+      <PageHeader title="奖励记录" description="到达阶段后自动留档" />
       <section className="record-overview">
         <div>
           <strong>{records.length}</strong>
-          <span>已获得奖励</span>
+          <span>奖励阶段</span>
         </div>
         <div>
-          <strong>{profile.studyDates.length}</strong>
-          <span>学习天数</span>
+          <strong>{learning.learned.length}</strong>
+          <span>真正记住</span>
         </div>
         <div>
-          <strong>{profile.totalKnown.toLocaleString()}</strong>
-          <span>答对次数</span>
+          <strong>{learning.totalSpellingPass}</strong>
+          <span>默写通过</span>
         </div>
       </section>
       {records.length ? (
         <div className="record-list">
           {records.map((record) => (
             <div className="record-row" key={record.id}>
-              <span className={`record-icon record-icon--${record.email}`}>
-                {record.email === "sent" ? (
-                  <Mail size={17} />
-                ) : (
-                  <Gift size={17} />
-                )}
+              <span className="record-icon">
+                <Gift size={17} />
               </span>
               <div className="record-row__copy">
                 <strong>{record.title}</strong>
                 <p>
-                  第 {record.level} 关 ·{" "}
+                  第 {record.level} 级 ·{" "}
                   {new Intl.DateTimeFormat("zh-CN", {
                     month: "long",
                     day: "numeric",
@@ -659,15 +1083,7 @@ export function RecordsScreen({ profile }: { profile: Profile }) {
                 </p>
                 {record.note && <small>{record.note}</small>}
               </div>
-              <span className={`status-pill status-pill--${record.email}`}>
-                {record.email === "sent"
-                  ? "已通知"
-                  : record.email === "off"
-                    ? "仅记录"
-                    : record.email === "failed"
-                      ? "通知失败"
-                      : "发送中"}
-              </span>
+              <span className="status-pill">已解锁</span>
             </div>
           ))}
         </div>
@@ -675,7 +1091,7 @@ export function RecordsScreen({ profile }: { profile: Profile }) {
         <EmptyState
           icon={Trophy}
           title="第一份奖励还在路上"
-          text="完成一个奖励关卡后，这里会留下记录。"
+          text={`真正记住 ${(3 - 1) * WORDS_PER_LEVEL} 个单词后，会解锁第 3 级奖励。`}
         />
       )}
     </div>
@@ -683,224 +1099,97 @@ export function RecordsScreen({ profile }: { profile: Profile }) {
 }
 
 export function SettingsScreen({
-  state,
-  setState,
+  user,
   onBack,
+  onLogout,
   onReset,
 }: {
-  state: AppState
-  setState: Dispatch<SetStateAction<AppState>>
+  user: UserAccount
   onBack: () => void
+  onLogout: () => void
   onReset: () => void
 }) {
-  const [emailSending, setEmailSending] = useState(false)
-  const [emailMessage, setEmailMessage] = useState("")
-  const active = state.profiles[state.settings.activeProfile]
-
-  const sendTest = async () => {
-    setEmailSending(true)
-    setEmailMessage("")
-    try {
-      await sendTestEmail(state.settings.notificationEmail)
-      setEmailMessage("测试邮件已发出，请检查收件箱。")
-    } catch {
-      setEmailMessage("测试邮件发送失败，请检查 EmailJS 模板配置。")
-    } finally {
-      setEmailSending(false)
-    }
-  }
-
-  const updateActive = (update: (profile: Profile) => Profile) =>
-    setState((current) => ({
-      ...current,
-      profiles: {
-        ...current.profiles,
-        [current.settings.activeProfile]: update(
-          current.profiles[current.settings.activeProfile],
-        ),
-      },
-    }))
-
   return (
     <div className="screen">
-      <PageHeader
-        title="设置"
-        description="把冒险调成你喜欢的样子"
-        onBack={onBack}
-      />
-      <section className="settings-section">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">档案</span>
-            <h2>当前使用人</h2>
-          </div>
-          <Pencil size={18} />
-        </div>
-        <div className="profile-choices">
-          {(["me", "wife"] as const).map((id) => (
-            <button
-              key={id}
-              className={state.settings.activeProfile === id ? "selected" : ""}
-              onClick={() =>
-                setState((current) => ({
-                  ...current,
-                  settings: { ...current.settings, activeProfile: id },
-                }))
-              }
-              type="button"
-            >
-              <span>{id === "me" ? "我" : "媳妇"}</span>
-              <small>{state.profiles[id].name}</small>
-            </button>
-          ))}
-        </div>
-        <label>
-          名字
-          <input
-            value={active.name}
-            onChange={(event) =>
-              updateActive((current) => ({
-                ...current,
-                name: event.target.value,
-              }))
-            }
-            maxLength={20}
-          />
-        </label>
-      </section>
-
-      <section className="settings-section">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">节奏</span>
-            <h2>学习设置</h2>
-          </div>
-          <Save size={18} />
-        </div>
-        <div className="field-grid">
-          <label>
-            每关单词数
-            <input
-              type="number"
-              min="5"
-              max="100"
-              value={active.wordsPerLevel}
-              onChange={(event) => {
-                const value = Math.max(
-                  5,
-                  Math.min(100, Number(event.target.value) || 20),
-                )
-                updateActive((current) => ({
-                  ...current,
-                  wordsPerLevel: value,
-                }))
-              }}
-            />
-          </label>
-          <label>
-            每日目标
-            <input
-              type="number"
-              min="5"
-              max="100"
-              value={active.dailyGoal}
-              onChange={(event) => {
-                const value = Math.max(
-                  5,
-                  Math.min(100, Number(event.target.value) || 20),
-                )
-                updateActive((current) => ({
-                  ...current,
-                  dailyGoal: value,
-                }))
-              }}
-            />
-          </label>
+      <PageHeader title="我的账户" description="学习记录保存在当前浏览器" onBack={onBack} />
+      <section className="account-card">
+        <span className="account-avatar">
+          <UserRound size={28} />
+        </span>
+        <div>
+          <span className="eyebrow">当前账户</span>
+          <h2>{user.username}</h2>
+          <p>
+            创建于{" "}
+            {new Intl.DateTimeFormat("zh-CN", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            }).format(user.createdAt)}
+          </p>
         </div>
       </section>
 
       <section className="settings-section">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">通知</span>
-            <h2>奖励邮件</h2>
+            <span className="eyebrow">学习规则</span>
+            <h2>固定节奏</h2>
           </div>
-          <Mail size={18} />
+          <BookCheck size={19} />
         </div>
-        <label className="switch-row">
-          <span>
-            <strong>达到关卡时发邮件</strong>
-            <small>默认发送到 1165872335@qq.com</small>
-          </span>
-          <input
-            type="checkbox"
-            checked={state.settings.emailEnabled}
-            onChange={(event) =>
-              setState((current) => ({
-                ...current,
-                settings: {
-                  ...current.settings,
-                  emailEnabled: event.target.checked,
-                },
-              }))
-            }
-          />
-        </label>
-        <label>
-          通知邮箱
-          <input
-            type="email"
-            value={state.settings.notificationEmail}
-            onChange={(event) =>
-              setState((current) => ({
-                ...current,
-                settings: {
-                  ...current.settings,
-                  notificationEmail: event.target.value,
-                },
-              }))
-            }
-          />
-        </label>
-        <SecondaryButton
-          icon={Mail}
-          onClick={sendTest}
-          disabled={emailSending || !state.settings.notificationEmail}
-          full
-        >
-          {emailSending ? "正在发送..." : "发送测试邮件"}
+        <div className="rule-list">
+          <div>
+            <strong>{WORDS_PER_LEVEL}</strong>
+            <span>个新词升一级</span>
+          </div>
+          <div>
+            <strong>{DAILY_NEW_WORD_LIMIT}</strong>
+            <span>个新词为一轮</span>
+          </div>
+          <div>
+            <strong>{DAILY_WARMUP_SIZE}</strong>
+            <span>个旧词每天热身</span>
+          </div>
+        </div>
+        <p className="settings-note">
+          只有默写拼写完全正确，单词才会进入“真正记住”并计入升级进度。答错会留在新词队列中。
+        </p>
+      </section>
+
+      <section className="settings-section">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">账户操作</span>
+            <h2>数据与登录</h2>
+          </div>
+          <LockKeyhole size={19} />
+        </div>
+        <SecondaryButton icon={LogOut} onClick={onLogout} full>
+          退出当前账户
         </SecondaryButton>
-        {emailMessage && <p className="form-note">{emailMessage}</p>}
+        <button className="link-danger" onClick={onReset} type="button">
+          清空当前账户的学习记录
+        </button>
+        <p className="settings-note">
+          当前为本地账户，不同浏览器之间不会自动同步学习记录。
+        </p>
       </section>
 
-      <section className="settings-section danger-zone">
-        <button className="link-danger" onClick={onReset} type="button">
-          <Trash2 size={17} /> 清空所有学习记录
-        </button>
-        <small>不会删除词库和邮件配置。</small>
-      </section>
-      <p className="version-note">词汇冒险 · 初版 · 数据保存在当前浏览器</p>
+      <p className="version-note">{APP_NAME} · 账户版 · v2</p>
     </div>
   )
 }
 
-export function OnboardingModal({
-  profile,
-  notificationEmail,
-  onClose,
-}: {
-  profile: Profile
-  notificationEmail: string
-  onClose: () => void
-}) {
+export function OnboardingModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal
-      title="欢迎来到词汇冒险"
+      title="开始真正的记忆"
       onClose={onClose}
       tone="reward"
       footer={
         <PrimaryButton onClick={onClose} full>
-          开始今天的小冒险
+          开始今天的学习
         </PrimaryButton>
       }
     >
@@ -909,44 +1198,33 @@ export function OnboardingModal({
         <Sparkles size={35} />
       </div>
       <p className="modal-copy">
-        每答对一批新词就升一级。达到你设置的关卡，会弹出奖励提示，并把记录留在“记录”页。
+        每 {WORDS_PER_LEVEL} 个默写正确的单词升一级。每天学习新词前，先完成 5
+        个旧词热身。
       </p>
       <div className="onboarding-points">
         <span>
-          <Check size={16} /> 四套考试词库
+          <BookCheck size={16} /> 拼写完全正确才算记住
         </span>
         <span>
-          <Clock3 size={16} /> 错词会回来
+          <Headphones size={16} /> 热身混合拼写、词义和听力
         </span>
         <span>
-          <Gift size={16} /> 奖励可自定义
+          <Gift size={16} /> 第 3、7、11、15 级有奖励提示
         </span>
       </div>
-      <p className="modal-fine">
-        {profile.name}的奖励提醒会发送到 {notificationEmail}。
-      </p>
     </Modal>
   )
 }
 
 export function RewardModal({
   record,
-  profile,
   onClose,
   onRecords,
 }: {
   record: RewardRecord
-  profile: Profile
   onClose: () => void
   onRecords: () => void
 }) {
-  const mailText =
-    record.email === "sent"
-      ? "奖励邮件已发送"
-      : record.email === "off"
-        ? "邮件提醒已关闭，奖励已记录"
-        : "邮件发送失败，奖励已记录"
-
   return (
     <Modal
       title="奖励解锁！"
@@ -954,7 +1232,7 @@ export function RewardModal({
       tone="reward"
       footer={
         <>
-          <SecondaryButton onClick={onClose}>继续刷词</SecondaryButton>
+          <SecondaryButton onClick={onClose}>继续学习</SecondaryButton>
           <PrimaryButton icon={Trophy} onClick={onRecords}>
             查看记录
           </PrimaryButton>
@@ -965,14 +1243,11 @@ export function RewardModal({
         <div className="reward-unlock__badge">
           <Gift size={34} />
         </div>
-        <span className="eyebrow">第 {record.level} 关奖励</span>
+        <span className="eyebrow">第 {record.level} 级奖励</span>
         <h2>{record.title}</h2>
         <p>{record.note || "记得兑现给自己的承诺。"}</p>
-        <div className="reward-unlock__mail">
-          <Mail size={16} />
-          <span>
-            {profile.name} · {mailText}
-          </span>
+        <div className="reward-unlock__stamp">
+          <Check size={16} /> 奖励记录已保存
         </div>
       </div>
     </Modal>

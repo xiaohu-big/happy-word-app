@@ -1,74 +1,149 @@
-import type { AppState, BankKey, Profile, ProfileId, Reward } from "./types"
+import type {
+  AppStore,
+  DailyStat,
+  LearningData,
+  UserAccount,
+} from "./types"
 
-const STORAGE_KEY = "happy-word-state-v1"
+const STORAGE_KEY = "happy-word-accounts-v2"
 
-const defaultRewards = (): Reward[] => [
-  { id: "r-3", level: 3, title: "一杯喜欢的奶茶", note: "完成第 3 关，补给一下。" },
-  { id: "r-7", level: 7, title: "看一部想看的电影", note: "完成第 7 关，今晚放松。" },
-  { id: "r-12", level: 12, title: "一顿想吃的晚餐", note: "完成第 12 关，认真庆祝。" },
-  { id: "r-20", level: 20, title: "挑一件小心愿", note: "完成第 20 关，奖励自己。" },
-]
-
-const makeProfile = (id: ProfileId, name: string, emoji: string, bank: Exclude<BankKey, "all">): Profile => ({
-  id, name, emoji, bank, targetLevel: 100,
-  wordsPerLevel: 20, dailyGoal: 20,
-  rewards: defaultRewards(), records: [], progress: {}, learned: [],
-  lastStudyDate: "", totalKnown: 0, totalAgain: 0, studyDates: [], dailyCounts: {},
+export const emptyDailyStat = (): DailyStat => ({
+  newWords: 0,
+  reviews: 0,
+  warmups: 0,
 })
 
-export const initialState = (): AppState => ({
-  version: 1,
-  profiles: {
-    me: makeProfile("me", "我", "你", "gaokao"),
-    wife: makeProfile("wife", "媳妇", "她", "cet4"),
-  },
-  settings: {
-    emailEnabled: true,
-    notificationEmail: "1165872335@qq.com",
-    activeProfile: "me",
-    sound: false,
+export const newLearningData = (): LearningData => ({
+  bank: "gaokao",
+  progress: {},
+  learned: [],
+  records: [],
+  rewardChoices: { 7: "一顿烤肉" },
+  warmups: {},
+  dailyStats: {},
+  lastStudyAt: 0,
+  totalSpellingPass: 0,
+  totalMistakes: 0,
+})
+
+export const initialStore = (): AppStore => ({
+  version: 2,
+  users: [],
+  sessionUserId: null,
+  lastUsername: "",
+  soundEnabled: false,
+  onboardingUserIds: [],
+})
+
+const normalizeStoredUser = (user: UserAccount): UserAccount => ({
+  ...user,
+  learning: {
+    ...newLearningData(),
+    ...user.learning,
+    progress: user.learning?.progress || {},
+    learned: user.learning?.learned || [],
+    records: user.learning?.records || [],
+    rewardChoices: {
+      7: "一顿烤肉",
+      ...(user.learning?.rewardChoices || {}),
+    },
+    warmups: user.learning?.warmups || {},
+    dailyStats: user.learning?.dailyStats || {},
   },
 })
 
-export const loadState = (): AppState => {
+export const loadStore = (): AppStore => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return initialState()
-    const saved = JSON.parse(raw) as Partial<AppState>
-    const base = initialState()
+    if (!raw) return initialStore()
+    const saved = JSON.parse(raw) as Partial<AppStore>
+    if (saved.version !== 2 || !Array.isArray(saved.users)) {
+      return initialStore()
+    }
+    const users = saved.users
+      .filter(
+        (user): user is UserAccount =>
+          Boolean(
+            user &&
+              typeof user.id === "string" &&
+              typeof user.username === "string" &&
+              typeof user.passwordHash === "string",
+          ),
+      )
+      .map(normalizeStoredUser)
+    const sessionUserId = users.some((user) => user.id === saved.sessionUserId)
+      ? saved.sessionUserId || null
+      : null
     return {
-      ...base,
+      ...initialStore(),
       ...saved,
-      profiles: {
-        me: {
-          ...base.profiles.me,
-          ...(saved.profiles?.me || {}),
-          dailyCounts: saved.profiles?.me?.dailyCounts || {},
-        },
-        wife: {
-          ...base.profiles.wife,
-          ...(saved.profiles?.wife || {}),
-          dailyCounts: saved.profiles?.wife?.dailyCounts || {},
-        },
-      },
-      settings: { ...base.settings, ...(saved.settings || {}) },
+      version: 2,
+      users,
+      sessionUserId,
+      onboardingUserIds: Array.isArray(saved.onboardingUserIds)
+        ? saved.onboardingUserIds
+        : [],
     }
   } catch {
-    return initialState()
+    return initialStore()
   }
 }
 
-export const saveState = (state: AppState) => {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)) } catch {}
+export const saveStore = (store: AppStore) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store))
+  } catch {}
 }
 
-export const resetState = () => {
-  localStorage.removeItem(STORAGE_KEY)
+export const usernameKey = (username: string) =>
+  username.trim().toLocaleLowerCase("en-US")
+
+export const hashPassword = async (username: string, password: string) => {
+  const input = new TextEncoder().encode(
+    `${usernameKey(username)}:${password}`,
+  )
+  const digest = await crypto.subtle.digest("SHA-256", input)
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("")
 }
+
+export const createUserAccount = async (
+  username: string,
+  password: string,
+): Promise<UserAccount> => {
+  const now = Date.now()
+  return {
+    id: crypto.randomUUID(),
+    username: username.trim(),
+    usernameKey: usernameKey(username),
+    passwordHash: await hashPassword(username, password),
+    createdAt: now,
+    lastLoginAt: now,
+    learning: newLearningData(),
+  }
+}
+
+export const updateUserInStore = (
+  store: AppStore,
+  userId: string,
+  update: (user: UserAccount) => UserAccount,
+): AppStore => ({
+  ...store,
+  users: store.users.map((user) => (user.id === userId ? update(user) : user)),
+})
 
 export const todayKey = (date = new Date()) => {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, "0")
-  const d = String(date.getDate()).padStart(2, "0")
-  return `${y}-${m}-${d}`
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
 }
+
+export const dateFromKey = (key: string) => {
+  const [year, month, day] = key.split("-").map(Number)
+  return new Date(year, month - 1, day)
+}
+
+export const currentMonthKey = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`

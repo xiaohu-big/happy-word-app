@@ -1,34 +1,52 @@
 import { useEffect, useRef, useState } from "react"
 import {
   BookOpen,
+  CalendarDays,
   Gift,
   Home,
   RotateCcw,
   Settings,
-  Trophy,
+  UserRound,
 } from "lucide-react"
 import {
+  AuthScreen,
+  CalendarScreen,
   HomeScreen,
   OnboardingModal,
-  ProfileSwitch,
+  QuizScreen,
   RecordsScreen,
   ReviewScreen,
   RewardModal,
   RewardsScreen,
-  SessionScreen,
   SettingsScreen,
 } from "./components"
-import { sendRewardEmail } from "./email"
-import { initialState, loadState, resetState, saveState, todayKey } from "./state"
+import {
+  DAILY_NEW_WORD_LIMIT,
+  REWARD_MILESTONES,
+  WORDS_PER_LEVEL,
+} from "./config"
+import { createRewardRecord, sendRewardEmail } from "./email"
+import {
+  createUserAccount,
+  emptyDailyStat,
+  hashPassword,
+  loadStore,
+  saveStore,
+  todayKey,
+  updateUserInStore,
+  usernameKey,
+} from "./state"
 import type {
-  AppState,
+  AppStore,
   BankKey,
-  Manifest,
-  Profile,
-  Reward,
+  ExerciseKind,
+  LearningData,
+  RewardMilestone,
   RewardRecord,
   Screen,
-  Word,
+  TrainingSession,
+  UserAccount,
+  WordCatalog,
 } from "./types"
 import {
   BrandMark,
@@ -36,71 +54,99 @@ import {
   PrimaryButton,
   SecondaryButton,
 } from "./ui"
-import { getLevel, isDue, loadManifest, loadWords, reviewWord, wordKey } from "./words"
+import {
+  createWarmupEntries,
+  getLevel,
+  getRandomExerciseKind,
+  isDue,
+  loadWordCatalog,
+  reviewWord,
+  shuffle,
+  wordKey,
+  wordsForBank,
+} from "./words"
 
 const navItems = [
   { id: "home" as Screen, label: "今日", icon: Home },
-  { id: "study" as Screen, label: "刷词", icon: BookOpen },
+  { id: "study" as Screen, label: "学习", icon: BookOpen },
   { id: "review" as Screen, label: "复习", icon: RotateCcw },
   { id: "rewards" as Screen, label: "奖励", icon: Gift },
-  { id: "records" as Screen, label: "记录", icon: Trophy },
+  { id: "calendar" as Screen, label: "日历", icon: CalendarDays },
+  { id: "settings" as Screen, label: "我的", icon: UserRound },
 ]
 
-function shuffle<T>(items: T[]) {
-  const copy = [...items]
-  for (let index = copy.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1))
-    ;[copy[index], copy[swapIndex]] = [copy[swapIndex], copy[index]]
-  }
-  return copy
+const bankFromKey = (key: string) => key.split(":")[0] as BankKey
+
+function LoadingScreen({ text = "正在翻开词库..." }: { text?: string }) {
+  return (
+    <div className="loading-screen">
+      <BrandMark />
+      <div className="book-loader" aria-hidden="true">
+        <span />
+        <span />
+        <i />
+      </div>
+      <p>{text}</p>
+    </div>
+  )
 }
 
-function activeLevelFor(profile: Profile) {
-  const learned = profile.learned.filter((key) => key.startsWith(`${profile.bank}:`)).length
-  return getLevel(learned, profile.wordsPerLevel)
+function rewardTitleFor(learning: LearningData, milestone: RewardMilestone) {
+  return (
+    learning.rewardChoices[milestone.level] ||
+    milestone.options[0] ||
+    milestone.label
+  )
 }
 
 export default function App() {
-  const [state, setState] = useState<AppState>(() => loadState())
-  const [manifest, setManifest] = useState<Manifest | null>(null)
-  const [words, setWords] = useState<Word[]>([])
-  const [screen, setScreen] = useState<Screen>("home")
-  const [sessionWords, setSessionWords] = useState<Word[]>([])
-  const [sessionMode, setSessionMode] = useState<"study" | "review">("study")
-  const [sessionIndex, setSessionIndex] = useState(0)
-  const [revealed, setRevealed] = useState(false)
-  const [sessionKnown, setSessionKnown] = useState(0)
-  const [sessionAgain, setSessionAgain] = useState(0)
+  const [store, setStore] = useState<AppStore>(() => loadStore())
+  const [authMode, setAuthMode] = useState<"login" | "register">(
+    () => (loadStore().users.length ? "login" : "register"),
+  )
+  const [authBusy, setAuthBusy] = useState(false)
+  const [authError, setAuthError] = useState("")
+  const [catalog, setCatalog] = useState<WordCatalog | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
+  const [screen, setScreen] = useState<Screen>("home")
+  const [training, setTraining] = useState<TrainingSession | null>(null)
+  const [warmupIndex, setWarmupIndex] = useState(0)
   const [toast, setToast] = useState("")
   const [earnedReward, setEarnedReward] = useState<RewardRecord | null>(null)
-  const [showOnboarding, setShowOnboarding] = useState(
-    () => !localStorage.getItem("happy-word-onboarded"),
-  )
   const [confirmReset, setConfirmReset] = useState(false)
   const toastTimer = useRef<number | undefined>(undefined)
   const rewardBusy = useRef(false)
-  const profile = state.profiles[state.settings.activeProfile]
+
+  const currentUser =
+    store.users.find((user) => user.id === store.sessionUserId) || null
+  const learning = currentUser?.learning || null
+  const today = todayKey()
 
   useEffect(() => {
-    saveState(state)
-  }, [state])
+    saveStore(store)
+  }, [store])
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
 
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [screen])
 
   useEffect(() => {
+    if (!currentUser) {
+      setLoading(false)
+      setCatalog(null)
+      return
+    }
     let cancelled = false
     setLoading(true)
     setLoadError("")
-    loadManifest()
-      .then(async (data) => {
-        const loaded = await loadWords(profile.bank, data)
-        if (cancelled) return
-        setManifest(data)
-        setWords(loaded)
+    loadWordCatalog()
+      .then((loaded) => {
+        if (!cancelled) setCatalog(loaded)
       })
       .catch((error) => {
         if (!cancelled) {
@@ -113,192 +159,443 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [profile.bank])
+  }, [currentUser?.id])
 
   const notify = (message: string) => {
     setToast(message)
     window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setToast(""), 2600)
+    toastTimer.current = window.setTimeout(() => setToast(""), 2800)
   }
 
-  const updateProfile = (
-    id: Profile["id"],
-    update: (current: Profile) => Profile,
+  const updateLearning = (
+    userId: string,
+    update: (current: LearningData) => LearningData,
   ) => {
-    setState((current) => ({
-      ...current,
-      profiles: {
-        ...current.profiles,
-        [id]: update(current.profiles[id]),
-      },
-    }))
+    setStore((current) =>
+      updateUserInStore(current, userId, (user) => ({
+        ...user,
+        learning: update(user.learning),
+      })),
+    )
   }
 
-  const activeLevel = activeLevelFor(profile)
-  const totalLearned = profile.learned.filter((key) =>
-    key.startsWith(`${profile.bank}:`),
-  ).length
-  const bankTotal =
-    (profile.bank === "all"
-      ? manifest?.all.count
-      : manifest?.banks[profile.bank]?.count) ||
-    words.length ||
-    1
-  const dailyCount = profile.dailyCounts[todayKey()] || 0
-  const dueCount = words.filter((word) =>
-    isDue(profile.progress[wordKey(profile.bank, word.word)]),
-  ).length
-
-  const triggerReward = async (reward: Reward, level: number) => {
-    const result = state.settings.emailEnabled
-      ? await sendRewardEmail(
-          profile,
-          reward,
-          level,
-          state.settings.notificationEmail,
-        )
-      : {
-          record: {
-            id: `reward-${reward.id}-${Date.now()}`,
-            rewardId: reward.id,
-            level: reward.level,
-            title: reward.title,
-            note: reward.note,
-            earnedAt: Date.now(),
-            email: "off" as const,
-          },
+  const handleAuth = async (rawUsername: string, password: string) => {
+    const username = rawUsername.trim()
+    setAuthError("")
+    if (username.length < 2) {
+      setAuthError("用户名至少需要 2 个字符。")
+      return
+    }
+    if (password.length < 6) {
+      setAuthError("密码至少需要 6 位。")
+      return
+    }
+    setAuthBusy(true)
+    try {
+      const key = usernameKey(username)
+      if (authMode === "register") {
+        if (store.users.some((user) => user.usernameKey === key)) {
+          setAuthError("这个用户名已经注册，请直接登录。")
+          return
         }
-    updateProfile(profile.id, (current) => ({
-      ...current,
-      records: [result.record, ...current.records],
-    }))
-    setEarnedReward(result.record)
-    if (result.error) notify("奖励已记录，邮件发送失败")
+        const user = await createUserAccount(username, password)
+        setStore((current) => ({
+          ...current,
+          users: [...current.users, user],
+          sessionUserId: user.id,
+          lastUsername: user.username,
+        }))
+        setScreen("home")
+      } else {
+        const user = store.users.find((candidate) => candidate.usernameKey === key)
+        if (!user) {
+          setAuthError("没有找到这个账户，请先注册。")
+          return
+        }
+        const hashed = await hashPassword(user.username, password)
+        if (hashed !== user.passwordHash) {
+          setAuthError("密码不正确，请重新输入。")
+          return
+        }
+        setStore((current) => ({
+          ...current,
+          sessionUserId: user.id,
+          lastUsername: user.username,
+          users: current.users.map((candidate) =>
+            candidate.id === user.id
+              ? { ...candidate, lastLoginAt: Date.now() }
+              : candidate,
+          ),
+        }))
+        setScreen("home")
+      }
+    } catch {
+      setAuthError("账户处理失败，请刷新页面后重试。")
+    } finally {
+      setAuthBusy(false)
+    }
   }
 
-  const triggerRewards = async (rewards: Reward[]) => {
-    if (!rewards.length || rewardBusy.current) return
+  const triggerRewards = async (
+    user: UserAccount,
+    milestones: RewardMilestone[],
+    learnedCount: number,
+  ) => {
+    if (!milestones.length || rewardBusy.current) return
     rewardBusy.current = true
     try {
-      for (const reward of rewards) {
-        await triggerReward(reward, reward.level)
+      const pendingRecords = milestones.map((milestone) =>
+        createRewardRecord(
+          milestone,
+          rewardTitleFor(user.learning, milestone),
+        ),
+      )
+      setStore((current) =>
+        updateUserInStore(current, user.id, (account) => ({
+          ...account,
+          learning: {
+            ...account.learning,
+            records: [
+              ...pendingRecords.filter(
+                (record) =>
+                  !account.learning.records.some(
+                    (existing) =>
+                      existing.milestoneId === record.milestoneId,
+                  ),
+              ),
+              ...account.learning.records,
+            ],
+          },
+        })),
+      )
+      if (pendingRecords[0]) setEarnedReward(pendingRecords[0])
+
+      for (const [index, milestone] of milestones.entries()) {
+        const pendingRecord = pendingRecords[index]
+        const rewardTitle = pendingRecord.title
+        const result = await sendRewardEmail(
+          user.username,
+          milestone,
+          rewardTitle,
+          learnedCount,
+          pendingRecord,
+        )
+        setStore((current) =>
+          updateUserInStore(current, user.id, (account) => ({
+            ...account,
+            learning: {
+              ...account.learning,
+              records: account.learning.records.map((record) =>
+                record.id === pendingRecord.id ? result.record : record,
+              ),
+            },
+          })),
+        )
+        setEarnedReward((current) =>
+          current?.id === pendingRecord.id ? result.record : current,
+        )
       }
     } finally {
       rewardBusy.current = false
     }
   }
 
-  const startSession = (mode: "study" | "review") => {
-    const pool =
-      mode === "review"
-        ? words.filter((word) =>
-            isDue(profile.progress[wordKey(profile.bank, word.word)]),
+  const startWarmup = () => {
+    if (!currentUser || !catalog || !learning) return false
+    const existing = learning.warmups[today]
+    if (existing?.completedAt) {
+      notify("今天的 5 词热身已经完成")
+      return true
+    }
+    const entries = existing?.entries?.length
+      ? existing.entries
+      : createWarmupEntries(learning, catalog, 5)
+    if (!entries.length) return false
+    const nextWarmup = existing || {
+      date: today,
+      entries,
+      answers: {},
+    }
+    if (!existing) {
+      updateLearning(currentUser.id, (current) => ({
+        ...current,
+        warmups: { ...current.warmups, [today]: nextWarmup },
+      }))
+    }
+    const nextIndex = entries.findIndex(
+      (_, index) => !nextWarmup.answers[index],
+    )
+    setWarmupIndex(nextIndex >= 0 ? nextIndex : entries.length - 1)
+    setTraining(null)
+    setScreen("daily")
+    return true
+  }
+
+  const startTraining = (mode: "study" | "review") => {
+    if (!currentUser || !catalog || !learning) return
+    const pool = wordsForBank(catalog, learning.bank)
+    const candidates =
+      mode === "study"
+        ? pool.filter(
+            (word) => !learning.learned.includes(wordKey(learning.bank, word.word)),
           )
-        : words.filter(
-            (word) => !profile.learned.includes(wordKey(profile.bank, word.word)),
+        : pool.filter((word) =>
+            isDue(learning.progress[wordKey(learning.bank, word.word)]),
           )
-    if (!pool.length) {
+    if (!candidates.length) {
       notify(
-        mode === "review"
-          ? "现在没有到期需要复习的单词"
-          : "这个词库已经刷完啦，去复习一下吧",
+        mode === "study"
+          ? "这个词库的新词已经全部记住，去复习吧"
+          : "现在没有到期需要复习的单词",
       )
       return
     }
-    const sessionLength = mode === "review" ? 30 : profile.dailyGoal
-    setSessionWords(shuffle(pool).slice(0, sessionLength))
-    setSessionMode(mode)
-    setSessionIndex(0)
-    setSessionKnown(0)
-    setSessionAgain(0)
-    setRevealed(false)
+    const selected = shuffle(candidates).slice(0, DAILY_NEW_WORD_LIMIT)
+    const items = selected.map((word) => ({
+      wordKey: wordKey(learning.bank, word.word),
+      kind:
+        mode === "study"
+          ? ("dictation" as ExerciseKind)
+          : getRandomExerciseKind(),
+    }))
+    setTraining({
+      mode,
+      items,
+      index: 0,
+      correct: 0,
+      wrong: 0,
+      startedAt: Date.now(),
+    })
     setScreen(mode)
   }
 
-  const answerWord = (correct: boolean) => {
-    const word = sessionWords[sessionIndex]
-    if (!word) return
-    const key = wordKey(profile.bank, word.word)
-    const nextProgress = reviewWord(word, profile.progress[key], correct)
-    const learned =
-      correct && !profile.learned.includes(key)
-        ? [...profile.learned, key]
-        : profile.learned
-    const today = todayKey()
-    const nextLevel = getLevel(
-      learned.filter((item) => item.startsWith(`${profile.bank}:`)).length,
-      profile.wordsPerLevel,
-    )
-    const rewards = profile.rewards.filter(
-      (reward) =>
-        reward.level > activeLevel &&
-        reward.level <= nextLevel &&
-        !profile.records.some((record) => record.rewardId === reward.id),
-    )
+  const startStudy = () => {
+    if (!currentUser || !learning) return
+    const warmup = learning.warmups[today]
+    if (learning.learned.length > 0 && !warmup?.completedAt) {
+      if (startWarmup()) return
+    }
+    startTraining("study")
+  }
 
-    updateProfile(profile.id, (current) => ({
+  const startReview = () => {
+    startTraining("review")
+  }
+
+  const answerTraining = (correct: boolean) => {
+    if (!currentUser || !catalog || !training) return
+    const item = training.items[training.index]
+    const word = item ? catalog.wordByProgressKey.get(item.wordKey) : null
+    if (!item || !word) return
+    const wasLearned = currentUser.learning.learned.includes(item.wordKey)
+    const isNewPass = training.mode === "study" && correct && !wasLearned
+    const previousLevel = getLevel(currentUser.learning.learned.length) + 1
+    const nextLearned = isNewPass
+      ? [...currentUser.learning.learned, item.wordKey]
+      : currentUser.learning.learned
+    const nextLevel = getLevel(nextLearned.length) + 1
+    const reached = REWARD_MILESTONES.filter(
+      (milestone) =>
+        milestone.level > previousLevel &&
+        milestone.level <= nextLevel &&
+        !currentUser.learning.records.some(
+          (record) => record.milestoneId === milestone.id,
+        ),
+    )
+    const stat = currentUser.learning.dailyStats[today] || emptyDailyStat()
+
+    updateLearning(currentUser.id, (current) => ({
       ...current,
-      progress: { ...current.progress, [key]: nextProgress },
-      learned,
-      studyDates: current.studyDates.includes(today)
-        ? current.studyDates
-        : [...current.studyDates, today],
-      dailyCounts: {
-        ...current.dailyCounts,
-        [today]: (current.dailyCounts[today] || 0) + 1,
+      learned: nextLearned,
+      progress: {
+        ...current.progress,
+        [item.wordKey]: reviewWord(current.progress[item.wordKey], correct),
       },
-      lastStudyDate: today,
-      totalKnown: current.totalKnown + (correct ? 1 : 0),
-      totalAgain: current.totalAgain + (correct ? 0 : 1),
+      dailyStats: {
+        ...current.dailyStats,
+        [today]: {
+          newWords: stat.newWords + (isNewPass ? 1 : 0),
+          reviews: stat.reviews + (training.mode === "review" ? 1 : 0),
+          warmups: stat.warmups,
+        },
+      },
+      lastStudyAt: Date.now(),
+      totalSpellingPass:
+        current.totalSpellingPass + (item.kind === "dictation" && correct ? 1 : 0),
+      totalMistakes: current.totalMistakes + (correct ? 0 : 1),
     }))
-
-    if (correct) setSessionKnown((count) => count + 1)
-    else setSessionAgain((count) => count + 1)
-    if (rewards.length) {
-      void triggerRewards(rewards)
+    setTraining((current) =>
+      current
+        ? {
+            ...current,
+            correct: current.correct + (correct ? 1 : 0),
+            wrong: current.wrong + (correct ? 0 : 1),
+          }
+        : current,
+    )
+    if (reached.length) {
+      void triggerRewards(currentUser, reached, nextLearned.length)
     }
+  }
 
-    if (sessionIndex >= sessionWords.length - 1) {
-      notify("本轮完成，记得稍后回来复习")
-      setSessionWords([])
+  const advanceTraining = () => {
+    if (!training) return
+    if (training.index >= training.items.length - 1) {
+      setTraining(null)
       setScreen("home")
-    } else {
-      setSessionIndex((index) => index + 1)
-      setRevealed(false)
+      notify("本轮完成，拼写正确的单词已经计入进度")
+      return
     }
+    setTraining((current) =>
+      current ? { ...current, index: current.index + 1 } : current,
+    )
+  }
+
+  const answerWarmup = (correct: boolean, answer: string) => {
+    if (!currentUser || !catalog || !learning) return
+    const warmup = learning.warmups[today]
+    const entry = warmup?.entries[warmupIndex]
+    const word = entry
+      ? catalog.wordByProgressKey.get(entry.wordKey)
+      : undefined
+    if (!warmup || !entry || !word) return
+    const stat = learning.dailyStats[today] || emptyDailyStat()
+    const answers = {
+      ...warmup.answers,
+      [warmupIndex]: {
+        kind: entry.kind,
+        answer,
+        correct,
+        answeredAt: Date.now(),
+      },
+    }
+    const completed = Object.keys(answers).length >= warmup.entries.length
+    updateLearning(currentUser.id, (current) => ({
+      ...current,
+      progress: {
+        ...current.progress,
+        [entry.wordKey]: reviewWord(
+          current.progress[entry.wordKey],
+          correct,
+        ),
+      },
+      warmups: {
+        ...current.warmups,
+        [today]: {
+          ...warmup,
+          answers,
+          completedAt: completed ? Date.now() : undefined,
+        },
+      },
+      dailyStats: {
+        ...current.dailyStats,
+        [today]: {
+          ...stat,
+          warmups: stat.warmups + 1,
+        },
+      },
+      lastStudyAt: Date.now(),
+      totalSpellingPass:
+        current.totalSpellingPass +
+        (entry.kind === "dictation" && correct ? 1 : 0),
+      totalMistakes: current.totalMistakes + (correct ? 0 : 1),
+    }))
+  }
+
+  const advanceWarmup = () => {
+    if (!learning) return
+    const warmup = learning.warmups[today]
+    if (!warmup) {
+      setScreen("home")
+      return
+    }
+    const nextIndex = warmup.entries.findIndex(
+      (_, index) => !warmup.answers[index],
+    )
+    if (nextIndex >= 0) {
+      setWarmupIndex(nextIndex)
+      return
+    }
+    startTraining("study")
   }
 
   const changeBank = (bank: BankKey) => {
-    updateProfile(profile.id, (current) => ({ ...current, bank }))
+    if (!currentUser) return
+    updateLearning(currentUser.id, (current) => ({ ...current, bank }))
+    setTraining(null)
     setScreen("home")
   }
 
-  const switchProfile = (id: Profile["id"]) => {
-    setState((current) => ({
+  const chooseReward = (level: number, title: string) => {
+    if (!currentUser) return
+    updateLearning(currentUser.id, (current) => ({
       ...current,
-      settings: { ...current.settings, activeProfile: id },
+      rewardChoices: { ...current.rewardChoices, [level]: title },
     }))
-    setSessionWords([])
+  }
+
+  const logout = () => {
+    if (!currentUser) return
+    setStore((current) => ({
+      ...current,
+      sessionUserId: null,
+      lastUsername: currentUser.username,
+    }))
+    setTraining(null)
     setScreen("home")
+    setAuthMode("login")
+    setAuthError("")
+  }
+
+  const resetLearning = () => {
+    if (!currentUser) return
+    updateLearning(currentUser.id, () => ({
+      bank: "gaokao",
+      progress: {},
+      learned: [],
+      records: [],
+      rewardChoices: { 7: "一顿烤肉" },
+      warmups: {},
+      dailyStats: {},
+      lastStudyAt: 0,
+      totalSpellingPass: 0,
+      totalMistakes: 0,
+    }))
+    setConfirmReset(false)
+    setTraining(null)
+    setScreen("home")
+    notify("当前账户的学习记录已清空")
   }
 
   const completeOnboarding = () => {
-    localStorage.setItem("happy-word-onboarded", "1")
-    setShowOnboarding(false)
+    if (!currentUser) return
+    setStore((current) => ({
+      ...current,
+      onboardingUserIds: current.onboardingUserIds.includes(currentUser.id)
+        ? current.onboardingUserIds
+        : [...current.onboardingUserIds, currentUser.id],
+    }))
   }
 
-  const resetAll = () => {
-    resetState()
-    setState(initialState())
-    setConfirmReset(false)
-    setSessionWords([])
-    setScreen("home")
-    notify("所有学习记录已重置")
-  }
-
-  if (loadError && !manifest) {
+  if (!currentUser) {
     return (
-      <div className="loading-screen">
+      <AuthScreen
+        mode={authMode}
+        busy={authBusy}
+        error={authError}
+        lastUsername={store.lastUsername}
+        onModeChange={(mode) => {
+          setAuthMode(mode)
+          setAuthError("")
+        }}
+        onSubmit={handleAuth}
+      />
+    )
+  }
+
+  if (loadError && !catalog) {
+    return (
+      <div className="loading-screen loading-screen--error">
         <BrandMark />
         <h1>词库没有打开</h1>
         <p>{loadError}</p>
@@ -307,84 +604,165 @@ export default function App() {
     )
   }
 
-  if (loading || !manifest) {
-    return (
-      <div className="loading-screen">
-        <BrandMark />
-        <div className="loading-dots" aria-label="正在加载">
-          <i />
-          <i />
-          <i />
-        </div>
-        <p>正在翻开词库...</p>
-      </div>
-    )
+  if (loading || !catalog || !learning) {
+    return <LoadingScreen />
   }
+
+  const totalLearned = learning.learned.length
+  const activeLevel = getLevel(totalLearned) + 1
+  const bankTotal =
+    learning.bank === "all"
+      ? catalog.manifest.all.count
+      : catalog.manifest.banks[learning.bank].count
+  const activeWords = wordsForBank(catalog, learning.bank)
+  const dueCount = activeWords.filter((word) =>
+    isDue(learning.progress[wordKey(learning.bank, word.word)]),
+  ).length
+  const todayStat = learning.dailyStats[today]
+  const warmup = learning.warmups[today]
+  const warmupEntry = warmup?.entries[warmupIndex]
+  const warmupWord = warmupEntry
+    ? catalog.wordByProgressKey.get(warmupEntry.wordKey)
+    : null
+  const warmupPool = warmupEntry
+    ? wordsForBank(catalog, bankFromKey(warmupEntry.wordKey))
+    : []
+  const trainingItem = training?.items[training.index]
+  const trainingWord = trainingItem
+    ? catalog.wordByProgressKey.get(trainingItem.wordKey)
+    : null
+  const trainingPool = trainingItem
+    ? wordsForBank(catalog, bankFromKey(trainingItem.wordKey))
+    : []
+  const showOnboarding = !store.onboardingUserIds.includes(currentUser.id)
 
   return (
     <div className="app-shell">
       <header className="topbar">
         <BrandMark />
-        <ProfileSwitch profile={profile} onSwitch={switchProfile} />
+        <button
+          className="user-chip"
+          onClick={() => setScreen("settings")}
+          type="button"
+          title="打开我的账户"
+        >
+          <span className="user-chip__avatar">
+            <UserRound size={15} />
+          </span>
+          <span>{currentUser.username}</span>
+        </button>
       </header>
 
       <main className="main-content">
         {screen === "home" && (
           <HomeScreen
-            profile={profile}
-            manifest={manifest}
+            user={currentUser}
+            learning={learning}
+            manifest={catalog.manifest}
             activeLevel={activeLevel}
             totalLearned={totalLearned}
             bankTotal={bankTotal}
             dueCount={dueCount}
-            dailyCount={dailyCount}
-            onStart={() => startSession("study")}
-            onReview={() => startSession("review")}
+            todayNewWords={todayStat?.newWords || 0}
+            onStart={startStudy}
+            onWarmup={() => {
+              if (!startWarmup()) {
+                notify("今天还没有需要热身的旧词，先默写新词吧")
+              }
+            }}
+            onReview={startReview}
             onNavigate={setScreen}
             onBank={changeBank}
           />
         )}
-        {screen === "study" && (
-          <SessionScreen
-            profile={profile}
-            words={sessionWords}
-            index={sessionIndex}
-            revealed={revealed}
-            mode={sessionMode}
-            known={sessionKnown}
-            again={sessionAgain}
-            onReveal={() => setRevealed(true)}
-            onAnswer={answerWord}
+        {screen === "study" && training && trainingWord && trainingItem && (
+          <QuizScreen
+            key={`study-${training.startedAt}-${training.index}`}
+            title="默写新词"
+            description={`中文释义写英文 · ${training.index + 1}/${training.items.length}`}
+            word={trainingWord}
+            kind={trainingItem.kind}
+            pool={trainingPool}
+            index={training.index}
+            total={training.items.length}
+            known={training.correct}
+            wrong={training.wrong}
+            onAnswer={answerTraining}
+            onAdvance={advanceTraining}
             onBack={() => {
-              setSessionWords([])
+              setTraining(null)
               setScreen("home")
             }}
           />
         )}
-        {screen === "review" && (
+        {screen === "review" && !training && (
           <ReviewScreen
-            profile={profile}
-            words={words}
+            learning={learning}
+            words={activeWords}
             dueCount={dueCount}
-            onStart={() => startSession("review")}
+            onStart={startReview}
             onBack={() => setScreen("home")}
+          />
+        )}
+        {screen === "review" && training && trainingWord && trainingItem && (
+          <QuizScreen
+            key={`review-${training.startedAt}-${training.index}`}
+            title="间隔复习"
+            description={`${training.index + 1}/${training.items.length} · 混合题型`}
+            word={trainingWord}
+            kind={trainingItem.kind}
+            pool={trainingPool}
+            index={training.index}
+            total={training.items.length}
+            known={training.correct}
+            wrong={training.wrong}
+            onAnswer={answerTraining}
+            onAdvance={advanceTraining}
+            onBack={() => {
+              setTraining(null)
+              setScreen("review")
+            }}
+          />
+        )}
+        {screen === "daily" && warmup && warmupWord && warmupEntry && (
+          <QuizScreen
+            key={`warmup-${today}-${warmupIndex}`}
+            title="每日 5 词热身"
+            description={`旧词唤醒 · ${warmupIndex + 1}/${warmup.entries.length}`}
+            word={warmupWord}
+            kind={warmupEntry.kind}
+            pool={warmupPool}
+            index={warmupIndex}
+            total={warmup.entries.length}
+            known={
+              Object.values(warmup.answers).filter((answer) => answer.correct)
+                .length
+            }
+            wrong={
+              Object.values(warmup.answers).filter((answer) => !answer.correct)
+                .length
+            }
+            onAnswer={answerWarmup}
+            onAdvance={advanceWarmup}
+            onBack={() => setScreen("home")}
+            finalLabel="完成热身，开始新词"
           />
         )}
         {screen === "rewards" && (
           <RewardsScreen
-            profile={profile}
-            level={activeLevel}
-            onUpdate={(rewards) =>
-              updateProfile(profile.id, (current) => ({ ...current, rewards }))
-            }
+            learning={learning}
+            activeLevel={activeLevel}
+            onChoice={chooseReward}
+            onRecords={() => setScreen("records")}
           />
         )}
-        {screen === "records" && <RecordsScreen profile={profile} />}
+        {screen === "calendar" && <CalendarScreen learning={learning} />}
+        {screen === "records" && <RecordsScreen learning={learning} />}
         {screen === "settings" && (
           <SettingsScreen
-            state={state}
-            setState={setState}
+            user={currentUser}
             onBack={() => setScreen("home")}
+            onLogout={logout}
             onReset={() => setConfirmReset(true)}
           />
         )}
@@ -393,43 +771,47 @@ export default function App() {
       <nav className="bottom-nav" aria-label="主导航">
         {navItems.map((item) => {
           const Icon = item.icon
+          const active =
+            screen === item.id || (item.id === "study" && screen === "daily")
           return (
             <button
               key={item.id}
-              className={screen === item.id ? "active" : ""}
+              className={active ? "active" : ""}
               onClick={() => {
-                setSessionWords([])
-                setScreen(item.id)
+                if (item.id === "home") {
+                  setTraining(null)
+                  setScreen("home")
+                } else if (item.id === "study") {
+                  startStudy()
+                } else if (item.id === "review") {
+                  setTraining(null)
+                  setScreen("review")
+                } else {
+                  setTraining(null)
+                  setScreen(item.id)
+                }
               }}
               aria-label={item.label}
+              type="button"
             >
               <Icon size={20} />
               <span>{item.label}</span>
             </button>
           )
         })}
-        <button
-          className={screen === "settings" ? "active" : ""}
-          onClick={() => setScreen("settings")}
-          aria-label="设置"
-        >
-          <Settings size={20} />
-          <span>设置</span>
-        </button>
       </nav>
 
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
       {showOnboarding && (
-        <OnboardingModal
-          profile={profile}
-          notificationEmail={state.settings.notificationEmail}
-          onClose={completeOnboarding}
-        />
+        <OnboardingModal onClose={completeOnboarding} />
       )}
       {earnedReward && (
         <RewardModal
           record={earnedReward}
-          profile={profile}
           onClose={() => setEarnedReward(null)}
           onRecords={() => {
             setEarnedReward(null)
@@ -439,7 +821,7 @@ export default function App() {
       )}
       {confirmReset && (
         <Modal
-          title="清空所有记录？"
+          title="清空当前账户的学习记录？"
           onClose={() => setConfirmReset(false)}
           tone="danger"
           footer={
@@ -447,12 +829,12 @@ export default function App() {
               <SecondaryButton onClick={() => setConfirmReset(false)}>
                 再想想
               </SecondaryButton>
-              <PrimaryButton onClick={resetAll}>确认清空</PrimaryButton>
+              <PrimaryButton onClick={resetLearning}>确认清空</PrimaryButton>
             </>
           }
         >
           <p className="modal-copy">
-            两个档案的学习进度、奖励和记录都会清空，词库不会删除。
+            单词进度、日历、热身记录和奖励记录都会清空，账户仍会保留。
           </p>
         </Modal>
       )}

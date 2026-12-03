@@ -15,9 +15,9 @@ export default defineConfig({
       manifest: {
         name: "词汇冒险",
         short_name: "词汇冒险",
-        description: "两个人一起用的英语词汇冒险",
-        theme_color: "#f7f2e7",
-        background_color: "#f7f2e7",
+        description: "英语默写、每日热身、间隔复习与奖励进度",
+        theme_color: "#f3f0e7",
+        background_color: "#f3f0e7",
         display: "standalone",
         orientation: "portrait",
         start_url: "./",
