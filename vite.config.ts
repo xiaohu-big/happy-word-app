@@ -35,9 +35,26 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,json,jpg,jpeg,png,webp}"],
-        globIgnores: ["version.json", "sw-refresh.js"],
+        globIgnores: ["version.json", "sw-refresh.js", "data/**/*.json"],
         importScripts: ["sw-refresh.js"],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) =>
+              url.pathname.includes("/data/") &&
+              url.pathname.endsWith(".json"),
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "happy-word-data-v1",
+              networkTimeoutSeconds: 6,
+              expiration: {
+                maxEntries: 24,
+                maxAgeSeconds: 30 * 24 * 60 * 60,
+              },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
       },
     }),
     {

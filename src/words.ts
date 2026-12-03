@@ -5,6 +5,8 @@ import {
   STUBBORN_WRONG_THRESHOLD,
   WORDS_PER_LEVEL,
 } from "./config"
+import { fetchDataJson } from "./dataSource"
+import bundledManifest from "../public/data/manifest.json"
 import type {
   AbilityKey,
   AbilityProgress,
@@ -20,69 +22,13 @@ import type {
 
 const bankKeys = ["gaokao", "cet4", "cet6", "tem8"] as const
 const dayMs = 86_400_000
-const CATALOG_REQUEST_TIMEOUT = 20_000
-const CATALOG_REQUEST_ATTEMPTS = 2
-let manifestPromise: Promise<Manifest> | null = null
 const bankPromises = new Map<
   Exclude<BankKey, "all">,
   Promise<Word[]>
 >()
 const loadedBanks = new Map<Exclude<BankKey, "all">, Word[]>()
 
-const dataUrl = (file: string) => `${import.meta.env.BASE_URL}data/${file}`
-
-const loadJson = async <T>(url: string, label: string): Promise<T> => {
-  let lastError: unknown = new Error(`${label}加载失败`)
-
-  for (let attempt = 0; attempt < CATALOG_REQUEST_ATTEMPTS; attempt += 1) {
-    const controller = new AbortController()
-    const timeout = window.setTimeout(
-      () => controller.abort(),
-      CATALOG_REQUEST_TIMEOUT,
-    )
-    try {
-      const response = await fetch(url, {
-        signal: controller.signal,
-        cache: attempt === 0 ? "default" : "reload",
-      })
-      if (!response.ok) {
-        throw new Error(`${label}加载失败（${response.status}）`)
-      }
-      return (await response.json()) as T
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        lastError = new Error(`${label}加载超时`)
-      } else if (
-        error instanceof Error &&
-        error.message.startsWith(label)
-      ) {
-        lastError = error
-      } else {
-        lastError = new Error(`${label}加载失败，请检查网络后重试`)
-      }
-    } finally {
-      window.clearTimeout(timeout)
-    }
-    await new Promise((resolve) => window.setTimeout(resolve, 350))
-  }
-
-  throw lastError instanceof Error
-    ? lastError
-    : new Error(`${label}加载失败，请检查网络后重试`)
-}
-
-const loadManifest = () => {
-  if (!manifestPromise) {
-    manifestPromise = loadJson<Manifest>(
-      dataUrl("manifest.json"),
-      "词库清单",
-    ).catch((error) => {
-      manifestPromise = null
-      throw error
-    })
-  }
-  return manifestPromise
-}
+const manifest = bundledManifest as Manifest
 
 export const shuffle = <T,>(items: T[]) => {
   const copy = [...items]
@@ -99,7 +45,7 @@ const loadBank = async (
 ) => {
   const meta = manifest.banks[bank]
   if (!meta.file) throw new Error("词库文件配置缺失")
-  return await loadJson<Word[]>(dataUrl(meta.file), meta.title)
+  return await fetchDataJson<Word[]>(meta.file, meta.title)
 }
 
 const loadBankOnce = async (
@@ -153,7 +99,6 @@ const buildCatalog = (manifest: Manifest): WordCatalog => {
 export const loadWordCatalog = async (
   requestedBanks: BankKey[] = ["all"],
 ): Promise<WordCatalog> => {
-  const manifest = await loadManifest()
   const requiredBanks = requestedBanks.includes("all")
     ? [...bankKeys]
     : [...new Set(requestedBanks)].filter(
