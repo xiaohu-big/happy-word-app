@@ -65,7 +65,11 @@ import {
 } from "./words"
 import { lunarDateLabels } from "./lunar"
 import type { LunarDateLabel } from "./lunar"
-import { playPronunciation, stopPronunciation } from "./pronunciation"
+import {
+  playPronunciation,
+  playSentence,
+  stopPronunciation,
+} from "./pronunciation"
 import {
   BrandMark,
   EmptyState,
@@ -91,11 +95,13 @@ function PronunciationButton({
   className = "speaker-button speaker-button--inline",
   icon = "volume",
   iconSize = 20,
+  mode = "word",
 }: {
   word: string
   className?: string
   icon?: "volume" | "headphones"
   iconSize?: number
+  mode?: "word" | "sentence"
 }) {
   const [status, setStatus] = useState<"idle" | "loading" | "playing" | "error">(
     "idle",
@@ -118,7 +124,8 @@ function PronunciationButton({
     window.clearTimeout(resetTimer.current)
     setStatus("loading")
     try {
-      await playPronunciation(word, () => {
+      const play = mode === "sentence" ? playSentence : playPronunciation
+      await play(word, () => {
         if (requestId.current === id) setStatus("playing")
       })
       if (requestId.current === id) setStatus("idle")
@@ -130,18 +137,22 @@ function PronunciationButton({
   }
 
   const Icon = icon === "headphones" ? Headphones : Volume2
+  const playbackLabel = mode === "sentence" ? "例句朗读" : "英式发音"
   const statusLabel =
     status === "loading"
-      ? "正在加载英式发音"
+      ? `正在加载${playbackLabel}`
       : status === "playing"
-        ? "正在播放英式发音"
+        ? `正在播放${playbackLabel}`
         : status === "error"
-          ? "英式发音播放失败，请再试一次"
-          : "听英式发音"
+          ? `${playbackLabel}播放失败，请再试一次`
+          : mode === "sentence"
+            ? "朗读英文例句"
+            : "听英式发音"
 
   return (
     <button
       className={`pronunciation-button pronunciation-button--${status} ${className}`}
+      data-pronunciation-mode={mode}
       onClick={() => void play()}
       aria-busy={status === "loading"}
       aria-label={statusLabel}
@@ -691,7 +702,15 @@ export function StudyCardScreen({
             <p>{word.meaning || "这个词还没有中文释义。"}</p>
             {word.example && (
               <div className="example">
-                <strong>{word.example}</strong>
+                <div className="example__sentence">
+                  <strong>{word.example}</strong>
+                  <PronunciationButton
+                    word={word.example}
+                    mode="sentence"
+                    className="speaker-button speaker-button--sentence"
+                    iconSize={15}
+                  />
+                </div>
                 {word.exampleCn && <span>{word.exampleCn}</span>}
               </div>
             )}
@@ -956,7 +975,15 @@ export function QuizScreen({
             </p>
             {word.example && (
               <div className="example">
-                <strong>{word.example}</strong>
+                <div className="example__sentence">
+                  <strong>{word.example}</strong>
+                  <PronunciationButton
+                    word={word.example}
+                    mode="sentence"
+                    className="speaker-button speaker-button--sentence"
+                    iconSize={15}
+                  />
+                </div>
                 {word.exampleCn && <span>{word.exampleCn}</span>}
               </div>
             )}

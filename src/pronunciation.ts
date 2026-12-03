@@ -120,4 +120,12 @@ export const playPronunciation = async (
   }
 }
 
+export const playSentence = async (
+  sentence: string,
+  onStarted: () => void,
+) => {
+  stopActivePlayback()
+  await playSpeech(sentence, onStarted)
+}
+
 export const stopPronunciation = stopActivePlayback

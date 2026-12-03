@@ -1374,6 +1374,14 @@ p {
   flex-basis: 36px;
 }
 
+.speaker-button--sentence {
+  width: 28px;
+  height: 28px;
+  flex-basis: 28px;
+  color: #356b58;
+  background: #edf3ea;
+}
+
 .pronunciation-button {
   touch-action: manipulation;
 }
@@ -1606,7 +1614,17 @@ p {
   border-radius: 0 6px 6px 0;
 }
 
-.example strong {
+.example__sentence {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.example__sentence strong {
+  min-width: 0;
+  flex: 1;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 12px;
   font-weight: 500;
@@ -1614,7 +1632,7 @@ p {
   overflow-wrap: anywhere;
 }
 
-.example span {
+.example > span {
   color: #718078;
   font-size: 10px;
   line-height: 1.45;
