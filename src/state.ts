@@ -6,6 +6,7 @@ import type {
 } from "./types"
 
 const STORAGE_KEY = "happy-word-accounts-v2"
+const PASSWORD_ITERATIONS = 210_000
 
 export const emptyDailyStat = (): DailyStat => ({
   newWords: 0,
@@ -35,8 +36,60 @@ export const initialStore = (): AppStore => ({
   onboardingUserIds: [],
 })
 
-const normalizeStoredUser = (user: UserAccount): UserAccount => ({
+const toBase64 = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
+
+const fromBase64 = (value: string) =>
+  Uint8Array.from(atob(value), (character) => character.charCodeAt(0))
+
+const toHex = (bytes: Uint8Array) =>
+  Array.from(bytes)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("")
+
+const legacyHashPassword = async (username: string, password: string) => {
+  const input = new TextEncoder().encode(
+    `${usernameKey(username)}:${password}`,
+  )
+  const digest = await crypto.subtle.digest("SHA-256", input)
+  return toHex(new Uint8Array(digest))
+}
+
+const derivePasswordHash = async (
+  username: string,
+  password: string,
+  salt: Uint8Array,
+  iterations: number,
+) => {
+  const passwordKey = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(`${usernameKey(username)}:${password}`),
+    "PBKDF2",
+    false,
+    ["deriveBits"],
+  )
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      hash: "SHA-256",
+      salt: salt.buffer.slice(
+        salt.byteOffset,
+        salt.byteOffset + salt.byteLength,
+      ) as ArrayBuffer,
+      iterations,
+    },
+    passwordKey,
+    256,
+  )
+  return toHex(new Uint8Array(bits))
+}
+
+export const normalizeStoredUser = (user: UserAccount): UserAccount => ({
   ...user,
+  createdAt: user.createdAt || Date.now(),
+  lastLoginAt: user.lastLoginAt || 0,
+  updatedAt:
+    user.updatedAt || user.lastLoginAt || user.createdAt || Date.now(),
   learning: {
     ...newLearningData(),
     ...user.learning,
@@ -99,13 +152,50 @@ export const usernameKey = (username: string) =>
   username.trim().toLocaleLowerCase("en-US")
 
 export const hashPassword = async (username: string, password: string) => {
-  const input = new TextEncoder().encode(
-    `${usernameKey(username)}:${password}`,
+  const salt = crypto.getRandomValues(new Uint8Array(16))
+  const hash = await derivePasswordHash(
+    username,
+    password,
+    salt,
+    PASSWORD_ITERATIONS,
   )
-  const digest = await crypto.subtle.digest("SHA-256", input)
-  return Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("")
+  return `pbkdf2$${PASSWORD_ITERATIONS}$${toBase64(salt)}$${hash}`
+}
+
+export const verifyPassword = async (
+  username: string,
+  password: string,
+  storedHash: string,
+) => {
+  if (!storedHash.startsWith("pbkdf2$")) {
+    const legacyHash = await legacyHashPassword(username, password)
+    return legacyHash === storedHash
+  }
+
+  const [, iterationsText, saltText, expectedHash] = storedHash.split("$")
+  const iterations = Number(iterationsText)
+  if (
+    !Number.isSafeInteger(iterations) ||
+    iterations < 100_000 ||
+    !saltText ||
+    !expectedHash
+  ) {
+    return false
+  }
+
+  const actualHash = await derivePasswordHash(
+    username,
+    password,
+    fromBase64(saltText),
+    iterations,
+  )
+  if (actualHash.length !== expectedHash.length) return false
+
+  let difference = 0
+  for (let index = 0; index < actualHash.length; index += 1) {
+    difference |= actualHash.charCodeAt(index) ^ expectedHash.charCodeAt(index)
+  }
+  return difference === 0
 }
 
 export const createUserAccount = async (
@@ -120,6 +210,7 @@ export const createUserAccount = async (
     passwordHash: await hashPassword(username, password),
     createdAt: now,
     lastLoginAt: now,
+    updatedAt: now,
     learning: newLearningData(),
   }
 }
@@ -130,7 +221,11 @@ export const updateUserInStore = (
   update: (user: UserAccount) => UserAccount,
 ): AppStore => ({
   ...store,
-  users: store.users.map((user) => (user.id === userId ? update(user) : user)),
+  users: store.users.map((user) =>
+    user.id === userId
+      ? { ...update(user), updatedAt: Date.now() }
+      : user,
+  ),
 })
 
 export const todayKey = (date = new Date()) => {

@@ -108,6 +108,7 @@ export interface UserAccount {
   passwordHash: string
   createdAt: number
   lastLoginAt: number
+  updatedAt: number
   learning: LearningData
 }
 

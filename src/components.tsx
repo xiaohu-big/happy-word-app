@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
   ArrowRight,
   BookCheck,
@@ -53,6 +53,7 @@ import {
   isDue,
   wordKey,
 } from "./words"
+import { playPronunciation, stopPronunciation } from "./pronunciation"
 import {
   BrandMark,
   EmptyState,
@@ -73,13 +74,79 @@ const bankColors: Record<BankKey, string> = {
 }
 const weekdays = ["一", "二", "三", "四", "五", "六", "日"]
 
-const speak = (text: string) => {
-  if (!("speechSynthesis" in window)) return
-  window.speechSynthesis.cancel()
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = "en-US"
-  utterance.rate = 0.82
-  window.speechSynthesis.speak(utterance)
+function PronunciationButton({
+  word,
+  className = "speaker-button speaker-button--inline",
+  icon = "volume",
+  iconSize = 20,
+}: {
+  word: string
+  className?: string
+  icon?: "volume" | "headphones"
+  iconSize?: number
+}) {
+  const [status, setStatus] = useState<"idle" | "loading" | "playing" | "error">(
+    "idle",
+  )
+  const requestId = useRef(0)
+  const resetTimer = useRef<number | undefined>(undefined)
+
+  useEffect(
+    () => () => {
+      requestId.current += 1
+      window.clearTimeout(resetTimer.current)
+      stopPronunciation()
+    },
+    [],
+  )
+
+  const play = async () => {
+    const id = requestId.current + 1
+    requestId.current = id
+    window.clearTimeout(resetTimer.current)
+    setStatus("loading")
+    try {
+      await playPronunciation(word, () => {
+        if (requestId.current === id) setStatus("playing")
+      })
+      if (requestId.current === id) setStatus("idle")
+    } catch {
+      if (requestId.current !== id) return
+      setStatus("error")
+      resetTimer.current = window.setTimeout(() => setStatus("idle"), 1800)
+    }
+  }
+
+  const Icon = icon === "headphones" ? Headphones : Volume2
+  const statusLabel =
+    status === "loading"
+      ? "正在加载发音"
+      : status === "playing"
+        ? "正在播放发音"
+        : status === "error"
+          ? "发音播放失败，请再试一次"
+          : "听发音"
+
+  return (
+    <button
+      className={`pronunciation-button pronunciation-button--${status} ${className}`}
+      onClick={() => void play()}
+      aria-busy={status === "loading"}
+      aria-label={statusLabel}
+      title={statusLabel}
+      type="button"
+    >
+      {status === "loading" ? (
+        <LoaderCircle className="spin" size={iconSize} />
+      ) : (
+        <Icon size={iconSize} />
+      )}
+      {status === "playing" && <span className="pronunciation-ring" />}
+      <span className="visually-hidden" role="status">
+        {statusLabel}
+      </span>
+    </button>
+  )
 }
 
 const exerciseLabel = (kind: ExerciseKind) =>
@@ -128,8 +195,8 @@ export function AuthScreen({
           <h1>{mode === "login" ? "继续今天的单词" : "创建你的学习账户"}</h1>
           <p>
             {mode === "login"
-              ? "登录后会直接回到自己的学习进度。"
-              : "账户和学习记录保存在当前设备的浏览器中。"}
+              ? "登录后会从云端恢复自己的学习进度。"
+              : "注册后可在手机、电脑等不同设备继续学习。"}
           </p>
         </div>
 
@@ -219,7 +286,7 @@ export function AuthScreen({
           </PrimaryButton>
         </form>
         <p className="auth-local-note">
-          <LockKeyhole size={13} /> 同一设备会保持登录状态
+          <LockKeyhole size={13} /> 账户云端同步 · 同一设备保持登录
         </p>
       </section>
     </main>
@@ -516,15 +583,7 @@ export function StudyCardScreen({
           <h1>{word.word}</h1>
           <div className="word-prompt__tools">
             {word.phonetic && <span className="phonetic">{word.phonetic}</span>}
-            <button
-              className="speaker-button speaker-button--inline"
-              onClick={() => speak(word.word)}
-              aria-label="听发音"
-              title="听发音"
-              type="button"
-            >
-              <Volume2 size={20} />
-            </button>
+            <PronunciationButton word={word.word} />
           </div>
         </div>
 
@@ -534,7 +593,12 @@ export function StudyCardScreen({
             <span>先在心里回忆，再打开释义</span>
           </div>
         ) : (
-          <div className="study-card__answer">
+          <div
+            className="study-card__answer"
+            role="region"
+            aria-label="单词释义，内容较多时可向下滚动"
+            tabIndex={0}
+          >
             <span className="eyebrow">释义</span>
             <p>{word.meaning || "这个词还没有中文释义。"}</p>
             {word.example && (
@@ -649,15 +713,7 @@ export function QuizScreen({
             <span className="eyebrow">中文释义</span>
             <h1>{word.meaning || "暂无释义"}</h1>
             <p>{word.phonetic || "根据释义写出英文单词"}</p>
-            <button
-              className="speaker-button speaker-button--inline"
-              onClick={() => speak(word.word)}
-              aria-label="听发音"
-              title="听发音"
-              type="button"
-            >
-              <Volume2 size={20} />
-            </button>
+            <PronunciationButton word={word.word} />
           </div>
         ) : kind === "en-to-cn" ? (
           <div className="word-prompt">
@@ -665,28 +721,17 @@ export function QuizScreen({
             <h1>{word.word}</h1>
             <div className="word-prompt__tools">
               {word.phonetic && <span className="phonetic">{word.phonetic}</span>}
-              <button
-                className="speaker-button speaker-button--inline"
-                onClick={() => speak(word.word)}
-                aria-label="听发音"
-                title="听发音"
-                type="button"
-              >
-                <Volume2 size={20} />
-              </button>
+              <PronunciationButton word={word.word} />
             </div>
           </div>
         ) : (
           <div className="audio-prompt">
-            <button
+            <PronunciationButton
+              word={word.word}
               className="audio-prompt__button"
-              onClick={() => speak(word.word)}
-              aria-label="播放单词发音"
-              title="播放单词发音"
-              type="button"
-            >
-              <Headphones size={34} />
-            </button>
+              icon="headphones"
+              iconSize={34}
+            />
             <strong>听发音，选择中文释义</strong>
             {checked && <span>发音单词：{word.word}</span>}
           </div>
@@ -1200,7 +1245,7 @@ export function SettingsScreen({
 }) {
   return (
     <div className="screen">
-      <PageHeader title="我的账户" description="学习记录保存在当前浏览器" onBack={onBack} />
+      <PageHeader title="我的账户" description="学习记录会同步到云端账户" onBack={onBack} />
       <section className="account-card">
         <span className="account-avatar">
           <UserRound size={28} />
@@ -1261,11 +1306,11 @@ export function SettingsScreen({
           清空当前账户的学习记录
         </button>
         <p className="settings-note">
-          当前为本地账户，不同浏览器之间不会自动同步学习记录。
+          使用同一用户名和密码，可以在手机和电脑之间继续同一份学习记录。
         </p>
       </section>
 
-      <p className="version-note">{APP_NAME} · 账户版 · v2</p>
+      <p className="version-note">{APP_NAME} · 云端账户版 · v3</p>
     </div>
   )
 }

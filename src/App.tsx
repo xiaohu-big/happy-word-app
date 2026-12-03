@@ -2,12 +2,16 @@ import { useEffect, useRef, useState } from "react"
 import {
   BookOpen,
   CalendarDays,
+  Cloud,
+  CloudOff,
   Gift,
   Home,
+  LoaderCircle,
   RotateCcw,
   Settings,
   UserRound,
 } from "lucide-react"
+import { fetchCloudStore, mergeUsers, syncCloudUsers } from "./cloud"
 import {
   AuthScreen,
   CalendarScreen,
@@ -36,6 +40,7 @@ import {
   todayKey,
   updateUserInStore,
   usernameKey,
+  verifyPassword,
 } from "./state"
 import type {
   AppStore,
@@ -107,6 +112,12 @@ export default function App() {
   )
   const [authBusy, setAuthBusy] = useState(false)
   const [authError, setAuthError] = useState("")
+  const [cloudReady, setCloudReady] = useState(false)
+  const [cloudStatus, setCloudStatus] = useState<
+    "loading" | "syncing" | "synced" | "error"
+  >("loading")
+  const [cloudError, setCloudError] = useState("")
+  const [cloudConnectAttempt, setCloudConnectAttempt] = useState(0)
   const [catalog, setCatalog] = useState<WordCatalog | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
@@ -127,6 +138,62 @@ export default function App() {
   useEffect(() => {
     saveStore(store)
   }, [store])
+
+  useEffect(() => {
+    let cancelled = false
+    setCloudReady(false)
+    setCloudStatus("loading")
+    setCloudError("")
+
+    fetchCloudStore()
+      .then((cloud) => {
+        if (cancelled) return
+        setStore((current) => {
+          const users = mergeUsers(current.users, cloud.users)
+          return { ...current, users }
+        })
+        setCloudStatus("synced")
+      })
+      .catch((error) => {
+        if (cancelled) return
+        setCloudError(
+          error instanceof Error ? error.message : "云端账户连接失败",
+        )
+        setCloudStatus("error")
+      })
+      .finally(() => {
+        if (!cancelled) setCloudReady(true)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [cloudConnectAttempt])
+
+  useEffect(() => {
+    if (!cloudReady || cloudStatus === "loading") return
+    const timer = window.setTimeout(async () => {
+      setCloudStatus("syncing")
+      try {
+        await syncCloudUsers(store.users)
+        setCloudStatus("synced")
+        setCloudError("")
+      } catch (error) {
+        setCloudStatus("error")
+        setCloudError(
+          error instanceof Error ? error.message : "云端同步失败",
+        )
+      }
+    }, 650)
+
+    return () => window.clearTimeout(timer)
+  }, [cloudReady, store.users])
+
+  useEffect(() => {
+    if (cloudReady && store.users.length && authMode === "register") {
+      setAuthMode("login")
+    }
+  }, [authMode, cloudReady, store.users.length])
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -194,38 +261,67 @@ export default function App() {
     setAuthBusy(true)
     try {
       const key = usernameKey(username)
+      let remoteUsers: UserAccount[] = []
+      let cloudAvailable = false
+      try {
+        remoteUsers = (await fetchCloudStore()).users
+        cloudAvailable = true
+        setCloudStatus("synced")
+        setCloudError("")
+      } catch {
+        if (authMode === "register") {
+          setAuthError("云端账户服务暂时不可用，请检查网络后再注册。")
+          return
+        }
+      }
+      const candidates = mergeUsers(store.users, remoteUsers)
+
       if (authMode === "register") {
-        if (store.users.some((user) => user.usernameKey === key)) {
+        if (candidates.some((user) => user.usernameKey === key)) {
           setAuthError("这个用户名已经注册，请直接登录。")
           return
         }
         const user = await createUserAccount(username, password)
+        const registeredUsers = await syncCloudUsers([...candidates, user])
         setStore((current) => ({
           ...current,
-          users: [...current.users, user],
+          users: mergeUsers(current.users, registeredUsers.users),
           sessionUserId: user.id,
           lastUsername: user.username,
         }))
         setScreen("home")
       } else {
-        const user = store.users.find((candidate) => candidate.usernameKey === key)
+        const user = candidates.find((candidate) => candidate.usernameKey === key)
         if (!user) {
-          setAuthError("没有找到这个账户，请先注册。")
+          setAuthError(
+            cloudAvailable
+              ? "没有找到这个账户，请先注册。"
+              : "离线状态下没有找到本机缓存的账户，请联网后再登录。",
+          )
           return
         }
-        const hashed = await hashPassword(user.username, password)
-        if (hashed !== user.passwordHash) {
+        if (!(await verifyPassword(user.username, password, user.passwordHash))) {
           setAuthError("密码不正确，请重新输入。")
           return
         }
+        const upgradedUser = user.passwordHash.startsWith("pbkdf2$")
+          ? user
+          : {
+              ...user,
+              passwordHash: await hashPassword(user.username, password),
+            }
+        const loggedInUser = {
+          ...upgradedUser,
+          lastLoginAt: Date.now(),
+          updatedAt: Date.now(),
+        }
         setStore((current) => ({
           ...current,
-          sessionUserId: user.id,
-          lastUsername: user.username,
-          users: current.users.map((candidate) =>
-            candidate.id === user.id
-              ? { ...candidate, lastLoginAt: Date.now() }
-              : candidate,
+          sessionUserId: loggedInUser.id,
+          lastUsername: loggedInUser.username,
+          users: mergeUsers(
+            current.users.filter((candidate) => candidate.id !== loggedInUser.id),
+            [loggedInUser],
           ),
         }))
         setScreen("home")
@@ -254,6 +350,7 @@ export default function App() {
       setStore((current) =>
         updateUserInStore(current, user.id, (account) => ({
           ...account,
+          updatedAt: Date.now(),
           learning: {
             ...account.learning,
             records: [
@@ -284,6 +381,7 @@ export default function App() {
         setStore((current) =>
           updateUserInStore(current, user.id, (account) => ({
             ...account,
+            updatedAt: Date.now(),
             learning: {
               ...account.learning,
               records: account.learning.records.map((record) =>
@@ -607,6 +705,26 @@ export default function App() {
     }))
   }
 
+  if (!cloudReady) {
+    return <LoadingScreen text="正在连接你的学习账户..." />
+  }
+
+  if (cloudError && !store.users.length) {
+    return (
+      <div className="loading-screen loading-screen--error">
+        <BrandMark />
+        <h1>账户暂时没有连上</h1>
+        <p>{cloudError}</p>
+        <PrimaryButton
+          icon={RotateCcw}
+          onClick={() => setCloudConnectAttempt((attempt) => attempt + 1)}
+        >
+          重新连接
+        </PrimaryButton>
+      </div>
+    )
+  }
+
   if (!currentUser) {
     return (
       <AuthScreen
@@ -667,22 +785,50 @@ export default function App() {
     ? wordsForBank(catalog, bankFromKey(trainingItem.wordKey))
     : []
   const showOnboarding = !store.onboardingUserIds.includes(currentUser.id)
+  const cloudStatusLabel =
+    cloudStatus === "synced"
+      ? "学习记录已同步"
+      : cloudStatus === "error"
+        ? "同步失败，点击重试"
+        : "正在同步学习记录"
 
   return (
     <div className="app-shell">
       <header className="topbar">
         <BrandMark />
-        <button
-          className="user-chip"
-          onClick={() => setScreen("settings")}
-          type="button"
-          title="打开我的账户"
-        >
-          <span className="user-chip__avatar">
-            <UserRound size={15} />
-          </span>
-          <span>{currentUser.username}</span>
-        </button>
+        <div className="topbar__account">
+          <button
+            className={`cloud-status cloud-status--${cloudStatus}`}
+            onClick={() => {
+              if (cloudStatus === "error") {
+                setCloudConnectAttempt((attempt) => attempt + 1)
+              }
+            }}
+            type="button"
+            title={cloudStatusLabel}
+            aria-label={cloudStatusLabel}
+            disabled={cloudStatus !== "error"}
+          >
+            {cloudStatus === "error" ? (
+              <CloudOff size={15} />
+            ) : cloudStatus === "synced" ? (
+              <Cloud size={15} />
+            ) : (
+              <LoaderCircle className="spin" size={15} />
+            )}
+          </button>
+          <button
+            className="user-chip"
+            onClick={() => setScreen("settings")}
+            type="button"
+            title="打开我的账户"
+          >
+            <span className="user-chip__avatar">
+              <UserRound size={15} />
+            </span>
+            <span>{currentUser.username}</span>
+          </button>
+        </div>
       </header>
 
       <main className="main-content">
