@@ -1,5 +1,13 @@
-import { WORDS_PER_LEVEL } from "./config"
+import {
+  ADAPTIVE_NEW_WORD_LIMITS,
+  REVIEW_BACKLOG_HIGH,
+  REVIEW_BACKLOG_MEDIUM,
+  STUBBORN_WRONG_THRESHOLD,
+  WORDS_PER_LEVEL,
+} from "./config"
 import type {
+  AbilityKey,
+  AbilityProgress,
   BankKey,
   ExerciseKind,
   LearningData,
@@ -120,11 +128,57 @@ export const isDue = (
   now = Date.now(),
 ) => Boolean(progress && progress.dueAt <= now)
 
+export const abilityForExercise = (kind: ExerciseKind): AbilityKey => {
+  if (kind === "dictation") return "spelling"
+  if (kind === "audio-to-cn") return "listening"
+  return "recognition"
+}
+
+export const createAbilityProgress = (): AbilityProgress => ({
+  correct: 0,
+  wrong: 0,
+  streak: 0,
+  lastSeenAt: 0,
+  lastResult: "untested",
+})
+
+export const normalizeWordProgress = (
+  progress: Partial<WordProgress> | undefined,
+): WordProgress | undefined => {
+  if (!progress) return undefined
+  const abilities: Partial<WordProgress["abilities"]> =
+    progress.abilities || {}
+  return {
+    stage: progress.stage ?? 0,
+    streak: progress.streak ?? 0,
+    correct: progress.correct ?? 0,
+    wrong: progress.wrong ?? 0,
+    dueAt: progress.dueAt ?? 0,
+    lastSeenAt: progress.lastSeenAt ?? 0,
+    lastResult: progress.lastResult === "known" ? "known" : "again",
+    abilities: {
+      recognition: {
+        ...createAbilityProgress(),
+        ...(abilities.recognition || {}),
+      },
+      listening: {
+        ...createAbilityProgress(),
+        ...(abilities.listening || {}),
+      },
+      spelling: {
+        ...createAbilityProgress(),
+        ...(abilities.spelling || {}),
+      },
+    },
+  }
+}
+
 export const reviewWord = (
   progress: WordProgress | undefined,
   correct: boolean,
+  ability?: AbilityKey,
 ): WordProgress => {
-  const previous = progress || {
+  const previous = normalizeWordProgress(progress) || {
     stage: 0,
     streak: 0,
     correct: 0,
@@ -132,8 +186,24 @@ export const reviewWord = (
     dueAt: 0,
     lastSeenAt: 0,
     lastResult: "again",
+    abilities: {
+      recognition: createAbilityProgress(),
+      listening: createAbilityProgress(),
+      spelling: createAbilityProgress(),
+    },
   }
   const stage = correct ? Math.min(previous.stage + 1, 5) : 0
+  const abilities = { ...previous.abilities }
+  if (ability) {
+    const priorAbility = abilities[ability] || createAbilityProgress()
+    abilities[ability] = {
+      correct: priorAbility.correct + (correct ? 1 : 0),
+      wrong: priorAbility.wrong + (correct ? 0 : 1),
+      streak: correct ? priorAbility.streak + 1 : 0,
+      lastSeenAt: Date.now(),
+      lastResult: correct ? "known" : "again",
+    }
+  }
   return {
     stage,
     streak: correct ? previous.streak + 1 : 0,
@@ -142,7 +212,78 @@ export const reviewWord = (
     dueAt: getNextDue(stage),
     lastSeenAt: Date.now(),
     lastResult: correct ? "known" : "again",
+    abilities,
   }
+}
+
+export const getAdaptiveNewWordLimit = (reviewBacklog: number) => {
+  if (reviewBacklog >= REVIEW_BACKLOG_HIGH) {
+    return ADAPTIVE_NEW_WORD_LIMITS.high
+  }
+  if (reviewBacklog >= REVIEW_BACKLOG_MEDIUM) {
+    return ADAPTIVE_NEW_WORD_LIMITS.medium
+  }
+  return ADAPTIVE_NEW_WORD_LIMITS.low
+}
+
+export const countDueWords = (
+  learning: LearningData,
+  catalog: WordCatalog,
+  now = Date.now(),
+) =>
+  wordsForBank(catalog, learning.bank).filter((word) => {
+    const key = wordKey(learning.bank, word.word)
+    return learning.learned.includes(key) && isDue(learning.progress[key], now)
+  }).length
+
+export const countTomorrowReviews = (
+  learning: LearningData,
+  catalog: WordCatalog,
+  now = new Date(),
+) => {
+  const tomorrowEnd = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 2,
+  ).getTime()
+  const learned = new Set(learning.learned)
+  return wordsForBank(catalog, learning.bank).filter((word) => {
+    const key = wordKey(learning.bank, word.word)
+    const dueAt = learning.progress[key]?.dueAt
+    return Boolean(learned.has(key) && dueAt && dueAt < tomorrowEnd)
+  }).length
+}
+
+export const getStubbornWords = (
+  learning: LearningData,
+  catalog: WordCatalog,
+  limit = 6,
+) => {
+  const learned = new Set(learning.learned)
+  return wordsForBank(catalog, learning.bank)
+    .map((word) => {
+      const key = wordKey(learning.bank, word.word)
+      return {
+        word,
+        progress: normalizeWordProgress(learning.progress[key]),
+      }
+    })
+    .filter(
+      (
+        entry,
+      ): entry is { word: Word; progress: WordProgress } =>
+        Boolean(
+          entry.progress &&
+            learned.has(wordKey(learning.bank, entry.word.word)) &&
+            entry.progress.wrong >= STUBBORN_WRONG_THRESHOLD,
+        ),
+    )
+    .sort(
+      (left, right) =>
+        right.progress.wrong - left.progress.wrong ||
+        right.progress.lastSeenAt - left.progress.lastSeenAt,
+    )
+    .slice(0, limit)
 }
 
 export const getLevel = (learnedCount: number) =>

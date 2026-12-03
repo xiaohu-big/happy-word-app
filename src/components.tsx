@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import type { CSSProperties } from "react"
+import { createPortal } from "react-dom"
 import {
   ArrowRight,
   BookCheck,
@@ -30,6 +32,7 @@ import {
   DAILY_NEW_WORD_LIMIT,
   DAILY_WARMUP_SIZE,
   REWARD_MILESTONES,
+  STUBBORN_WRONG_THRESHOLD,
   WORDS_PER_LEVEL,
 } from "./config"
 import {
@@ -38,6 +41,7 @@ import {
   todayKey,
 } from "./state"
 import type {
+  AbilityKey,
   BankKey,
   DailyStat,
   ExerciseKind,
@@ -45,14 +49,18 @@ import type {
   Manifest,
   RewardRecord,
   Screen,
+  TrainingSession,
   UserAccount,
   Word,
+  WordProgress,
 } from "./types"
 import {
+  abilityForExercise,
   getMeaningChoices,
   getUniqueLearnedCount,
   isAnswerCorrect,
   isDue,
+  normalizeWordProgress,
   wordKey,
 } from "./words"
 import { lunarDateLabels } from "./lunar"
@@ -159,6 +167,51 @@ const exerciseLabel = (kind: ExerciseKind) =>
     : kind === "en-to-cn"
       ? "英文选中文"
       : "听发音选中文"
+
+const abilityMeta: Array<{
+  key: AbilityKey
+  label: string
+  testedLabel: string
+  icon: typeof Eye
+}> = [
+  { key: "recognition", label: "认词", testedLabel: "已认出", icon: Eye },
+  { key: "listening", label: "听音", testedLabel: "已听懂", icon: Headphones },
+  { key: "spelling", label: "拼写", testedLabel: "拼写掌握", icon: BookCheck },
+]
+
+function AbilityStrip({
+  progress: rawProgress,
+  active,
+}: {
+  progress?: Partial<WordProgress>
+  active?: AbilityKey
+}) {
+  const progress = normalizeWordProgress(rawProgress)
+  return (
+    <div className="ability-strip" aria-label="单词能力状态">
+      {abilityMeta.map((ability) => {
+        const Icon = ability.icon
+        const entry = progress?.abilities[ability.key]
+        const tested = Boolean(entry && (entry.correct > 0 || entry.wrong > 0))
+        const mastered = entry?.lastResult === "known"
+        return (
+          <span
+            key={ability.key}
+            className={`${active === ability.key ? "active" : ""} ${
+              tested ? (mastered ? "mastered" : "learning") : ""
+            }`}
+          >
+            <Icon size={13} />
+            <b>{ability.label}</b>
+            <small>
+              {tested ? (mastered ? ability.testedLabel : "需再练") : "待测"}
+            </small>
+          </span>
+        )
+      })}
+    </div>
+  )
+}
 
 export function AuthScreen({
   mode,
@@ -306,6 +359,7 @@ export function HomeScreen({
   bankLearned,
   bankTotal,
   dueCount,
+  newWordTarget,
   todayNewWords,
   onStart,
   onWarmup,
@@ -321,6 +375,7 @@ export function HomeScreen({
   bankLearned: number
   bankTotal: number
   dueCount: number
+  newWordTarget: number
   todayNewWords: number
   onStart: () => void
   onWarmup: () => void
@@ -466,7 +521,12 @@ export function HomeScreen({
           <span className="plan-row__number">02</span>
           <span>
             <strong>先背诵，再默写</strong>
-            <small>本轮最多 {DAILY_NEW_WORD_LIMIT} 个新词，背完后统一默写</small>
+            <small>
+              本轮 {newWordTarget} 个新词
+              {newWordTarget < DAILY_NEW_WORD_LIMIT
+                ? ` · 复习积压 ${dueCount}，已自动减量`
+                : " · 背完后统一默写"}
+            </small>
           </span>
           <ChevronRight size={19} />
         </button>
@@ -573,6 +633,7 @@ export function StudyCardScreen({
   index,
   total,
   moduleTitle,
+  progress,
   onNext,
   onBack,
 }: {
@@ -580,6 +641,7 @@ export function StudyCardScreen({
   index: number
   total: number
   moduleTitle: string
+  progress?: Partial<WordProgress>
   onNext: () => void
   onBack: () => void
 }) {
@@ -597,6 +659,7 @@ export function StudyCardScreen({
         <ProgressBar value={(index / Math.max(total, 1)) * 100} />
         <span className="study-step">背诵阶段</span>
       </div>
+      <AbilityStrip progress={progress} active="recognition" />
 
       <section className={`study-card ${revealed ? "study-card--revealed" : ""}`}>
         <div className="quiz-card__top">
@@ -661,6 +724,8 @@ export function QuizScreen({
   description,
   word,
   kind,
+  isRetry = false,
+  progress,
   pool,
   index,
   total,
@@ -675,12 +740,14 @@ export function QuizScreen({
   description: string
   word: Word
   kind: ExerciseKind
+  isRetry?: boolean
+  progress?: Partial<WordProgress>
   pool: Word[]
   index: number
   total: number
   known: number
   wrong: number
-  onAnswer: (correct: boolean, answer: string) => void
+  onAnswer: (correct: boolean, answer: string, skipped?: boolean) => void
   onAdvance: () => void
   onBack: () => void
   finalLabel?: string
@@ -695,6 +762,26 @@ export function QuizScreen({
     [kind, pool, word],
   )
   const isLast = index >= total - 1
+  const activeAbility = abilityForExercise(kind)
+  const fireworkParticles = useMemo(
+    () =>
+      Array.from({ length: 42 }, (_, particleIndex) => {
+        const angle =
+          (particleIndex / 42) * Math.PI * 2 + (particleIndex % 3) * 0.08
+        const distance = 92 + (particleIndex % 8) * 13
+        return {
+          id: particleIndex,
+          color: ["gold", "coral", "blue", "green"][particleIndex % 4],
+          style: {
+            "--fx": `${Math.cos(angle) * distance}px`,
+            "--fy": `${Math.sin(angle) * distance}px`,
+            "--delay": `${(particleIndex % 12) * 18}ms`,
+            "--size": `${4 + (particleIndex % 4)}px`,
+          } as CSSProperties,
+        }
+      }),
+    [],
+  )
 
   const checkAnswer = (answer = answerText) => {
     if (checked) return
@@ -713,7 +800,7 @@ export function QuizScreen({
     setSkipped(true)
     setCorrect(false)
     setChecked(true)
-    onAnswer(false, "")
+    onAnswer(false, "", true)
   }
 
   return (
@@ -734,10 +821,14 @@ export function QuizScreen({
           </span>
         </div>
       </div>
+      <AbilityStrip progress={progress} active={activeAbility} />
 
       <section className={`quiz-card quiz-card--${kind}`}>
         <div className="quiz-card__top">
-          <span>{exerciseLabel(kind)}</span>
+          <span>
+            {exerciseLabel(kind)}
+            {isRetry && <em className="retry-badge">本轮复现</em>}
+          </span>
           <span>
             {index + 1} / {total}
           </span>
@@ -850,12 +941,18 @@ export function QuizScreen({
             </strong>
             <p>
               {skipped
-                ? `正确答案：${word.word} · ${word.meaning}。本次不计入已记住，下一轮还会出现。`
+                ? `正确答案：${word.word} · ${word.meaning}。${
+                    isRetry
+                      ? "复现题仍未掌握，已保留到下次复习。"
+                      : "本轮末尾会再出现一次，只有拼写正确才算记住。"
+                  }`
                 : correct
                 ? kind === "dictation"
                   ? `拼写完成：${word.word}`
                   : `正确释义：${word.meaning}`
-                : `正确答案：${word.word} · ${word.meaning}`}
+                : `正确答案：${word.word} · ${word.meaning}。${
+                    isRetry ? "复现仍未掌握，已保留到下次复习。" : "本轮末尾会再复现一次。"
+                  }`}
             </p>
             {word.example && (
               <div className="example">
@@ -867,16 +964,290 @@ export function QuizScreen({
         )}
       </section>
 
-      {checked && (
+      {checked && !(correct && kind === "dictation") && (
         <PrimaryButton icon={ArrowRight} onClick={onAdvance} full>
           {isLast ? finalLabel : "下一词"}
         </PrimaryButton>
       )}
+      {checked &&
+        correct &&
+        kind === "dictation" &&
+        createPortal(
+          <div className="spelling-celebration-backdrop">
+            <section
+              className="spelling-celebration"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="spelling-celebration-title"
+            >
+              <div className="firework-burst" aria-hidden="true">
+                {fireworkParticles.map((particle) => (
+                  <i
+                    key={particle.id}
+                    className={`firework-particle firework-particle--${particle.color}`}
+                    style={particle.style}
+                  />
+                ))}
+                <span className="firework-ring" />
+                <span className="firework-star">
+                  <Sparkles size={28} />
+                </span>
+              </div>
+              <span className="celebration-kicker">
+                <Sparkles size={14} /> SPELLING CLEAR
+              </span>
+              <div className="celebration-medal">
+                <Check size={30} />
+              </div>
+              <span className="eyebrow">拼写正确</span>
+              <h2 id="spelling-celebration-title">恭喜你，拼对啦！</h2>
+              <strong className="celebration-word">{word.word}</strong>
+              <p>{word.meaning}</p>
+              <span className="celebration-note">
+                {isRetry
+                  ? "复现一次就写对，这次真的记住了。"
+                  : "只靠中文释义就写对了，拼写能力已经点亮。"}
+              </span>
+              <PrimaryButton icon={Sparkles} onClick={onAdvance} full>
+                {isLast
+                  ? finalLabel
+                  : `收下祝福，继续第 ${index + 2} 词`}
+              </PrimaryButton>
+            </section>
+          </div>,
+          document.body,
+        )}
       <p className="session-tip">
-        {kind === "dictation"
-          ? "拼写完全正确才会计入已记住，大小写和首尾空格不影响判断。"
+        {isRetry
+          ? "这是本题唯一一次复现；仍然答错不会在本轮反复出现。"
+          : kind === "dictation"
+            ? "拼写完全正确才会计入已记住，大小写和首尾空格不影响判断。"
           : "根据客观题目作答，答错会缩短这道单词的下次复习间隔。"}
       </p>
+    </div>
+  )
+}
+
+export function SummaryScreen({
+  session,
+  learning,
+  words,
+  moduleTitle,
+  tomorrowReviews,
+  stubbornWords,
+  totalLearned,
+  activeLevel,
+  onHome,
+  onReview,
+}: {
+  session: TrainingSession
+  learning: LearningData
+  words: Word[]
+  moduleTitle: string
+  tomorrowReviews: number
+  stubbornWords: Array<{ word: Word; progress: WordProgress }>
+  totalLearned: number
+  activeLevel: number
+  onHome: () => void
+  onReview: () => void
+}) {
+  const initialResults = session.results.filter((result) => !result.isRetry)
+  const retryResults = session.results.filter((result) => result.isRetry)
+  const skipped = initialResults.filter((result) => result.skipped).length
+  const mistakes = initialResults.filter(
+    (result) => !result.correct && !result.skipped,
+  ).length
+  const retryPassed = retryResults.filter((result) => result.correct).length
+  const newlyMastered = Math.max(
+    0,
+    getUniqueLearnedCount(learning.learned) - session.initialLearnedCount,
+  )
+  const levelProgress = totalLearned % WORDS_PER_LEVEL
+  const remaining = WORDS_PER_LEVEL - levelProgress
+  const nextReward = REWARD_MILESTONES.find(
+    (milestone) => milestone.level > activeLevel,
+  )
+  const nextRewardDistance = nextReward
+    ? Math.max(0, (nextReward.level - 1) * WORDS_PER_LEVEL - totalLearned)
+    : 0
+  const abilityStats = abilityMeta.map((ability) => {
+    let testedWords = 0
+    let correct = 0
+    let wrong = 0
+    let mastered = 0
+    const learned = new Set(learning.learned)
+    words.forEach((word) => {
+      const key = wordKey(learning.bank, word.word)
+      if (ability.key === "spelling" && learned.has(key)) mastered += 1
+      const progress = normalizeWordProgress(
+        learning.progress[key],
+      )
+      const state = progress?.abilities[ability.key]
+      if (!state || (!state.correct && !state.wrong)) return
+      testedWords += 1
+      correct += state.correct
+      wrong += state.wrong
+      if (ability.key !== "spelling" && state.lastResult === "known") {
+        mastered += 1
+      }
+    })
+    return {
+      ...ability,
+      testedWords,
+      correct,
+      wrong,
+      mastered,
+      accuracy:
+        correct + wrong > 0 ? Math.round((correct / (correct + wrong)) * 100) : 0,
+    }
+  })
+
+  return (
+    <div className="screen summary-screen">
+      <PageHeader
+        title="本轮结算"
+        description={`${moduleTitle} · ${
+          session.mode === "study" ? "新词学习" : "间隔复习"
+        }`}
+        onBack={onHome}
+      />
+
+      <section className="summary-hero">
+        <span className="summary-hero__icon">
+          <Trophy size={28} />
+        </span>
+        <div>
+          <span className="eyebrow">本轮完成</span>
+          <h1>
+            {newlyMastered
+              ? `新掌握 ${newlyMastered} 个单词`
+              : session.masteredKeys.length
+                ? `确认掌握 ${session.masteredKeys.length} 个单词`
+                : "这一轮先留下复习线索"}
+          </h1>
+          <p>拼写正确是最终掌握标准；认词和听音答题不会单独计入已记住。</p>
+        </div>
+      </section>
+
+      <section className="summary-metrics" aria-label="本轮结果">
+        <div>
+          <strong>{session.masteredKeys.length}</strong>
+          <span>拼写掌握</span>
+        </div>
+        <div>
+          <strong>{mistakes}</strong>
+          <span>答错</span>
+        </div>
+        <div>
+          <strong>{skipped}</strong>
+          <span>跳过</span>
+        </div>
+        <div>
+          <strong>
+            {retryPassed}/{session.retryKeys.length}
+          </strong>
+          <span>复现通过</span>
+        </div>
+      </section>
+
+      <section className="summary-section">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">三种能力</span>
+            <h2>当前模块能力状态</h2>
+          </div>
+          <Sparkles size={20} />
+        </div>
+        <div className="ability-summary-grid">
+          {abilityStats.map((ability) => {
+            const Icon = ability.icon
+            return (
+              <article
+                key={ability.key}
+                className={`ability-summary-card ability-summary-card--${ability.key}`}
+              >
+                <span className="ability-summary-card__icon">
+                  <Icon size={18} />
+                </span>
+                <strong>{ability.label}</strong>
+                <small>
+                  {ability.testedWords
+                    ? `${ability.testedWords} 词练过 · 正确率 ${ability.accuracy}%`
+                    : "尚未练习"}
+                </small>
+                <span>
+                  {ability.key === "spelling"
+                    ? `${ability.mastered} 词拼写掌握`
+                    : `${ability.mastered} 词最近答对`}
+                </span>
+              </article>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="summary-forecast">
+        <div>
+          <span className="eyebrow">明日复习预测</span>
+          <strong>{tomorrowReviews} 个单词</strong>
+          <p>包含截至明天结束前到期的已记住单词。</p>
+        </div>
+        <Clock3 size={28} />
+      </section>
+
+      <section className="summary-level">
+        <div>
+          <span className="eyebrow">距离下一级</span>
+          <strong>还需 {remaining} 个不同单词</strong>
+          <p>
+            当前 LV.{activeLevel}
+            {nextReward
+              ? ` · 距 LV.${nextReward.level} 的「${nextReward.label}」还差 ${nextRewardDistance} 词`
+              : " · 奖励阶段已经全部解锁"}
+          </p>
+        </div>
+        <ProgressBar value={(levelProgress / WORDS_PER_LEVEL) * 100} />
+      </section>
+
+      <section className="summary-section">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">顽固词</span>
+            <h2>累计错 {STUBBORN_WRONG_THRESHOLD} 次及以上</h2>
+          </div>
+          <Flame size={20} />
+        </div>
+        {stubbornWords.length ? (
+          <div className="stubborn-list">
+            {stubbornWords.map(({ word, progress }) => (
+              <div className="stubborn-row" key={word.word}>
+                <div>
+                  <strong>{word.word}</strong>
+                  <span>{word.meaning}</span>
+                </div>
+                <span className="stubborn-row__count">
+                  错 {progress.wrong} 次
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            icon={Check}
+            title="暂时没有顽固词"
+            text={`累计错 ${STUBBORN_WRONG_THRESHOLD} 次以上的词会集中出现在这里。`}
+          />
+        )}
+      </section>
+
+      <div className="summary-actions">
+        <PrimaryButton icon={Check} onClick={onHome} full>
+          回到今日
+        </PrimaryButton>
+        <SecondaryButton icon={RotateCcw} onClick={onReview} full>
+          查看复习任务
+        </SecondaryButton>
+      </div>
     </div>
   )
 }

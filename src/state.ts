@@ -4,6 +4,7 @@ import type {
   LearningData,
   UserAccount,
 } from "./types"
+import { normalizeWordProgress } from "./words"
 
 const STORAGE_KEY = "happy-word-accounts-v2"
 const PASSWORD_ITERATIONS = 210_000
@@ -93,7 +94,13 @@ export const normalizeStoredUser = (user: UserAccount): UserAccount => ({
   learning: {
     ...newLearningData(),
     ...user.learning,
-    progress: user.learning?.progress || {},
+    progress: Object.entries(user.learning?.progress || {}).reduce<
+      LearningData["progress"]
+    >((progress, [key, entry]) => {
+      const normalized = normalizeWordProgress(entry)
+      if (normalized) progress[key] = normalized
+      return progress
+    }, {}),
     learned: user.learning?.learned || [],
     records: user.learning?.records || [],
     rewardChoices: {

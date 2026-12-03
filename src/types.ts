@@ -1,9 +1,11 @@
 export type BankKey = "gaokao" | "cet4" | "cet6" | "tem8" | "all"
 export type ExerciseKind = "dictation" | "en-to-cn" | "audio-to-cn"
+export type AbilityKey = "recognition" | "listening" | "spelling"
 export type Screen =
   | "home"
   | "study"
   | "review"
+  | "summary"
   | "daily"
   | "rewards"
   | "calendar"
@@ -42,6 +44,14 @@ export interface RewardMilestone {
   options: string[]
 }
 
+export interface AbilityProgress {
+  correct: number
+  wrong: number
+  streak: number
+  lastSeenAt: number
+  lastResult: "known" | "again" | "untested"
+}
+
 export interface WordProgress {
   stage: number
   streak: number
@@ -50,6 +60,7 @@ export interface WordProgress {
   dueAt: number
   lastSeenAt: number
   lastResult: "known" | "again"
+  abilities: Record<AbilityKey, AbilityProgress>
 }
 
 export interface RewardRecord {
@@ -131,6 +142,16 @@ export interface WordCatalog {
 export interface TrainingItem {
   wordKey: string
   kind: ExerciseKind
+  isRetry?: boolean
+}
+
+export interface TrainingResult {
+  wordKey: string
+  kind: ExerciseKind
+  correct: boolean
+  skipped: boolean
+  isRetry: boolean
+  answeredAt: number
 }
 
 export interface TrainingSession {
@@ -140,5 +161,10 @@ export interface TrainingSession {
   index: number
   correct: number
   wrong: number
+  results: TrainingResult[]
+  retryKeys: string[]
+  masteredKeys: string[]
+  initialLearnedCount: number
+  newWordTarget: number
   startedAt: number
 }

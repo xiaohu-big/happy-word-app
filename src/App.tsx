@@ -24,12 +24,9 @@ import {
   RewardsScreen,
   SettingsScreen,
   StudyCardScreen,
+  SummaryScreen,
 } from "./components"
-import {
-  DAILY_NEW_WORD_LIMIT,
-  REWARD_MILESTONES,
-  WORDS_PER_LEVEL,
-} from "./config"
+import { REWARD_MILESTONES, WORDS_PER_LEVEL } from "./config"
 import { createRewardRecord, sendRewardEmail } from "./email"
 import {
   createUserAccount,
@@ -61,13 +58,19 @@ import {
   SecondaryButton,
 } from "./ui"
 import {
+  abilityForExercise,
+  countDueWords,
+  countTomorrowReviews,
   createWarmupEntries,
+  getAdaptiveNewWordLimit,
   getBankLearnedCount,
   getLevel,
   getRandomExerciseKind,
+  getStubbornWords,
   getUniqueLearnedCount,
   isDue,
   loadWordCatalog,
+  normalizeWordProgress,
   reviewWord,
   shuffle,
   wordKey,
@@ -437,6 +440,8 @@ export default function App() {
   const startTraining = (mode: "study" | "review") => {
     if (!currentUser || !catalog || !learning) return
     const pool = wordsForBank(catalog, learning.bank)
+    const reviewBacklog = countDueWords(learning, catalog)
+    const newWordTarget = getAdaptiveNewWordLimit(reviewBacklog)
     const candidates =
       mode === "study"
         ? pool.filter(
@@ -456,7 +461,10 @@ export default function App() {
       )
       return
     }
-    const selected = shuffle(candidates).slice(0, DAILY_NEW_WORD_LIMIT)
+    const selected = shuffle(candidates).slice(
+      0,
+      mode === "study" ? newWordTarget : 20,
+    )
     const items = selected.map((word) => ({
       wordKey: wordKey(learning.bank, word.word),
       kind:
@@ -471,6 +479,11 @@ export default function App() {
       index: 0,
       correct: 0,
       wrong: 0,
+      results: [],
+      retryKeys: [],
+      masteredKeys: [],
+      initialLearnedCount: getUniqueLearnedCount(learning.learned),
+      newWordTarget: mode === "study" ? selected.length : 0,
       startedAt: Date.now(),
     })
     setScreen(mode)
@@ -504,10 +517,13 @@ export default function App() {
       correct: 0,
       wrong: 0,
     })
-    notify("背诵完成，现在开始默写")
   }
 
-  const answerTraining = (correct: boolean) => {
+  const answerTraining = (
+    correct: boolean,
+    _answer = "",
+    skipped = false,
+  ) => {
     if (
       !currentUser ||
       !catalog ||
@@ -520,7 +536,9 @@ export default function App() {
     const word = item ? catalog.wordByProgressKey.get(item.wordKey) : null
     if (!item || !word) return
     const wasLearned = currentUser.learning.learned.includes(item.wordKey)
-    const isNewPass = training.mode === "study" && correct && !wasLearned
+    const isSpellingPass = item.kind === "dictation" && correct
+    const isNewPass =
+      training.mode === "study" && isSpellingPass && !wasLearned
     const learnedIdentity = wordIdentityFromProgressKey(item.wordKey)
     const wasCountedInAnotherModule = currentUser.learning.learned.some(
       (key) => wordIdentityFromProgressKey(key) === learnedIdentity,
@@ -548,7 +566,11 @@ export default function App() {
       learned: nextLearned,
       progress: {
         ...current.progress,
-        [item.wordKey]: reviewWord(current.progress[item.wordKey], correct),
+        [item.wordKey]: reviewWord(
+          current.progress[item.wordKey],
+          correct,
+          abilityForExercise(item.kind),
+        ),
       },
       dailyStats: {
         ...current.dailyStats,
@@ -563,15 +585,47 @@ export default function App() {
         current.totalSpellingPass + (item.kind === "dictation" && correct ? 1 : 0),
       totalMistakes: current.totalMistakes + (correct ? 0 : 1),
     }))
-    setTraining((current) =>
-      current
-        ? {
-            ...current,
-            correct: current.correct + (correct ? 1 : 0),
-            wrong: current.wrong + (correct ? 0 : 1),
-          }
-        : current,
-    )
+    setTraining((current) => {
+      if (!current) return current
+      const shouldRetry =
+        !correct &&
+        !item.isRetry &&
+        !current.retryKeys.includes(item.wordKey)
+      const masteredKeys =
+        isSpellingPass && !current.masteredKeys.includes(item.wordKey)
+          ? [...current.masteredKeys, item.wordKey]
+          : current.masteredKeys
+      return {
+        ...current,
+        correct: current.correct + (correct ? 1 : 0),
+        wrong: current.wrong + (correct ? 0 : 1),
+        items: shouldRetry
+          ? [
+              ...current.items,
+              {
+                wordKey: item.wordKey,
+                kind: "dictation" as const,
+                isRetry: true,
+              },
+            ]
+          : current.items,
+        retryKeys: shouldRetry
+          ? [...current.retryKeys, item.wordKey]
+          : current.retryKeys,
+        masteredKeys,
+        results: [
+          ...current.results,
+          {
+            wordKey: item.wordKey,
+            kind: item.kind,
+            correct,
+            skipped,
+            isRetry: Boolean(item.isRetry),
+            answeredAt: Date.now(),
+          },
+        ],
+      }
+    })
     if (reached.length) {
       void triggerRewards(currentUser, reached, nextCount)
     }
@@ -580,9 +634,7 @@ export default function App() {
   const advanceTraining = () => {
     if (!training) return
     if (training.index >= training.items.length - 1) {
-      setTraining(null)
-      setScreen("home")
-      notify("本轮完成，拼写正确的单词已经计入进度")
+      setScreen("summary")
       return
     }
     setTraining((current) =>
@@ -616,6 +668,7 @@ export default function App() {
         [entry.wordKey]: reviewWord(
           current.progress[entry.wordKey],
           correct,
+          abilityForExercise(entry.kind),
         ),
       },
       warmups: {
@@ -787,8 +840,14 @@ export default function App() {
   const activeWords = wordsForBank(catalog, learning.bank)
   const dueCount = activeWords.filter((word) => {
     const key = wordKey(learning.bank, word.word)
-    return learnedKeys.has(key) && isDue(learning.progress[key])
+    return (
+      learnedKeys.has(key) &&
+      isDue(normalizeWordProgress(learning.progress[key]))
+    )
   }).length
+  const newWordTarget = getAdaptiveNewWordLimit(dueCount)
+  const tomorrowReviews = countTomorrowReviews(learning, catalog)
+  const stubbornWords = getStubbornWords(learning, catalog)
   const todayStat = learning.dailyStats[today]
   const warmup = learning.warmups[today]
   const warmupEntry = warmup?.entries[warmupIndex]
@@ -863,6 +922,7 @@ export default function App() {
             bankLearned={bankLearned}
             bankTotal={bankTotal}
             dueCount={dueCount}
+            newWordTarget={newWordTarget}
             todayNewWords={todayStat?.newWords || 0}
             onStart={startStudy}
             onWarmup={() => {
@@ -878,13 +938,15 @@ export default function App() {
         {screen === "study" &&
           training &&
           training.phase === "learn" &&
-          trainingWord && (
+          trainingWord &&
+          trainingItem && (
             <StudyCardScreen
               key={`learn-${training.startedAt}-${training.index}`}
               word={trainingWord}
               index={training.index}
               total={training.items.length}
               moduleTitle={bankTitle}
+              progress={learning.progress[trainingItem.wordKey]}
               onNext={advanceStudyCard}
               onBack={() => {
                 setTraining(null)
@@ -903,6 +965,8 @@ export default function App() {
               description={`${bankTitle} · 中文释义写英文 · ${training.index + 1}/${training.items.length}`}
               word={trainingWord}
               kind={trainingItem.kind}
+              isRetry={trainingItem.isRetry}
+              progress={learning.progress[trainingItem.wordKey]}
               pool={trainingPool}
               index={training.index}
               total={training.items.length}
@@ -933,6 +997,8 @@ export default function App() {
             description={`${bankTitle} · ${training.index + 1}/${training.items.length} · 混合题型`}
             word={trainingWord}
             kind={trainingItem.kind}
+            isRetry={trainingItem.isRetry}
+            progress={learning.progress[trainingItem.wordKey]}
             pool={trainingPool}
             index={training.index}
             total={training.items.length}
@@ -970,6 +1036,26 @@ export default function App() {
             finalLabel="完成热身，开始新词"
           />
         )}
+        {screen === "summary" && training && (
+          <SummaryScreen
+            session={training}
+            learning={learning}
+            words={activeWords}
+            moduleTitle={bankTitle}
+            tomorrowReviews={tomorrowReviews}
+            stubbornWords={stubbornWords}
+            totalLearned={totalLearned}
+            activeLevel={activeLevel}
+            onHome={() => {
+              setTraining(null)
+              setScreen("home")
+            }}
+            onReview={() => {
+              setTraining(null)
+              setScreen("review")
+            }}
+          />
+        )}
         {screen === "rewards" && (
           <RewardsScreen
             learning={learning}
@@ -994,7 +1080,9 @@ export default function App() {
         {navItems.map((item) => {
           const Icon = item.icon
           const active =
-            screen === item.id || (item.id === "study" && screen === "daily")
+            screen === item.id ||
+            (item.id === "study" && screen === "daily") ||
+            (screen === "summary" && item.id === training?.mode)
           return (
             <button
               key={item.id}
