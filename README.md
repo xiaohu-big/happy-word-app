@@ -27,10 +27,12 @@ npm run build
 
 ## Gitee Pages
 
-源码保存在 `master` 分支，构建后的静态站点发布在 `gh-pages` 分支。
-
 Git 仓库：<https://gitee.com/xiaohuya1/happy-word>
 
-Gitee Pages 服务已经下线，因此线上站点由 GitHub Actions 从 Gitee 拉取源码后发布到 GitHub Pages：
+源码保存在 Gitee 的 `master` 分支。Gitee Pages 服务已经下线，因此线上站点由 GitHub Actions 从 Gitee 拉取源码，构建后发布到 GitHub Pages：
 
 <https://xiaohu-big.github.io/happy-word/>
+
+GitHub 工作流文件为 `.github/workflows/deploy.yml`。首次配置 GitHub Pages
+发布源时，可在已登录 GitHub CLI 的 Windows 环境运行
+`scripts/publish-github-bridge.ps1`。
