@@ -828,16 +828,23 @@ export function VocabularyScreen({
 
 function TextbookCover({
   entry,
-  className = "textbook-cover",
+  className = "",
 }: {
   entry: TextbookIndexBook
   className?: string
 }) {
   const [failed, setFailed] = useState(false)
   const src = `${import.meta.env.BASE_URL}${entry.cover}`
+  const coverClassName = [
+    "textbook-cover",
+    className,
+    failed ? "textbook-cover--fallback" : "",
+  ]
+    .filter(Boolean)
+    .join(" ")
 
   return (
-    <span className={`${className} ${failed ? "textbook-cover--fallback" : ""}`}>
+    <span className={coverClassName}>
       {failed ? (
         <>
           <BookOpen size={27} />
