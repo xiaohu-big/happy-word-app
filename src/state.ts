@@ -91,6 +91,11 @@ export const normalizeStoredUser = (user: UserAccount): UserAccount => ({
   lastLoginAt: user.lastLoginAt || 0,
   updatedAt:
     user.updatedAt || user.lastLoginAt || user.createdAt || Date.now(),
+  accent: user.accent === "us" ? "us" : "uk",
+  avatar:
+    typeof user.avatar === "string" && user.avatar.startsWith("data:image/")
+      ? user.avatar
+      : undefined,
   learning: {
     ...newLearningData(),
     ...user.learning,
@@ -218,6 +223,7 @@ export const createUserAccount = async (
     createdAt: now,
     lastLoginAt: now,
     updatedAt: now,
+    accent: "uk",
     learning: newLearningData(),
   }
 }

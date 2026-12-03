@@ -1,6 +1,7 @@
 export type BankKey = "gaokao" | "cet4" | "cet6" | "tem8" | "all"
 export type ExerciseKind = "dictation" | "en-to-cn" | "audio-to-cn"
 export type AbilityKey = "recognition" | "listening" | "spelling"
+export type PronunciationAccent = "uk" | "us"
 export type Screen =
   | "home"
   | "study"
@@ -120,6 +121,8 @@ export interface UserAccount {
   createdAt: number
   lastLoginAt: number
   updatedAt: number
+  accent: PronunciationAccent
+  avatar?: string
   learning: LearningData
 }
 

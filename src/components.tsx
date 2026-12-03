@@ -6,6 +6,7 @@ import {
   BookCheck,
   BookOpen,
   CalendarDays,
+  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -47,6 +48,7 @@ import type {
   ExerciseKind,
   LearningData,
   Manifest,
+  PronunciationAccent,
   RewardRecord,
   Screen,
   TrainingSession,
@@ -96,12 +98,14 @@ function PronunciationButton({
   icon = "volume",
   iconSize = 20,
   mode = "word",
+  accent = "uk",
 }: {
   word: string
   className?: string
   icon?: "volume" | "headphones"
   iconSize?: number
   mode?: "word" | "sentence"
+  accent?: PronunciationAccent
 }) {
   const [status, setStatus] = useState<"idle" | "loading" | "playing" | "error">(
     "idle",
@@ -127,7 +131,7 @@ function PronunciationButton({
       const play = mode === "sentence" ? playSentence : playPronunciation
       await play(word, () => {
         if (requestId.current === id) setStatus("playing")
-      })
+      }, accent)
       if (requestId.current === id) setStatus("idle")
     } catch {
       if (requestId.current !== id) return
@@ -137,7 +141,12 @@ function PronunciationButton({
   }
 
   const Icon = icon === "headphones" ? Headphones : Volume2
-  const playbackLabel = mode === "sentence" ? "例句朗读" : "英式发音"
+  const playbackLabel =
+    mode === "sentence"
+      ? "例句朗读"
+      : accent === "us"
+        ? "美式发音"
+        : "英式发音"
   const statusLabel =
     status === "loading"
       ? `正在加载${playbackLabel}`
@@ -147,12 +156,13 @@ function PronunciationButton({
           ? `${playbackLabel}播放失败，请再试一次`
           : mode === "sentence"
             ? "朗读英文例句"
-            : "听英式发音"
+            : `听${playbackLabel}`
 
   return (
     <button
       className={`pronunciation-button pronunciation-button--${status} ${className}`}
       data-pronunciation-mode={mode}
+      data-accent={accent}
       onClick={() => void play()}
       aria-busy={status === "loading"}
       aria-label={statusLabel}
@@ -645,6 +655,7 @@ export function StudyCardScreen({
   total,
   moduleTitle,
   progress,
+  accent,
   onNext,
   onBack,
 }: {
@@ -653,6 +664,7 @@ export function StudyCardScreen({
   total: number
   moduleTitle: string
   progress?: Partial<WordProgress>
+  accent: PronunciationAccent
   onNext: () => void
   onBack: () => void
 }) {
@@ -682,7 +694,7 @@ export function StudyCardScreen({
           <h1>{word.word}</h1>
           <div className="word-prompt__tools">
             {word.phonetic && <span className="phonetic">{word.phonetic}</span>}
-            <PronunciationButton word={word.word} />
+            <PronunciationButton word={word.word} accent={accent} />
           </div>
         </div>
 
@@ -707,6 +719,7 @@ export function StudyCardScreen({
                   <PronunciationButton
                     word={word.example}
                     mode="sentence"
+                    accent={accent}
                     className="speaker-button speaker-button--sentence"
                     iconSize={15}
                   />
@@ -745,6 +758,7 @@ export function QuizScreen({
   kind,
   isRetry = false,
   progress,
+  accent,
   pool,
   index,
   total,
@@ -761,6 +775,7 @@ export function QuizScreen({
   kind: ExerciseKind
   isRetry?: boolean
   progress?: Partial<WordProgress>
+  accent: PronunciationAccent
   pool: Word[]
   index: number
   total: number
@@ -858,7 +873,7 @@ export function QuizScreen({
             <span className="eyebrow">中文释义</span>
             <h1>{word.meaning || "暂无释义"}</h1>
             <p>{word.phonetic || "根据释义写出英文单词"}</p>
-            <PronunciationButton word={word.word} />
+            <PronunciationButton word={word.word} accent={accent} />
           </div>
         ) : kind === "en-to-cn" ? (
           <div className="word-prompt">
@@ -866,13 +881,14 @@ export function QuizScreen({
             <h1>{word.word}</h1>
             <div className="word-prompt__tools">
               {word.phonetic && <span className="phonetic">{word.phonetic}</span>}
-              <PronunciationButton word={word.word} />
+              <PronunciationButton word={word.word} accent={accent} />
             </div>
           </div>
         ) : (
           <div className="audio-prompt">
             <PronunciationButton
               word={word.word}
+              accent={accent}
               className="audio-prompt__button"
               icon="headphones"
               iconSize={34}
@@ -980,6 +996,7 @@ export function QuizScreen({
                   <PronunciationButton
                     word={word.example}
                     mode="sentence"
+                    accent={accent}
                     className="speaker-button speaker-button--sentence"
                     iconSize={15}
                   />
@@ -1742,22 +1759,102 @@ export function RecordsScreen({
 
 export function SettingsScreen({
   user,
+  onAccentChange,
+  onAvatarChange,
   onBack,
   onLogout,
   onReset,
 }: {
   user: UserAccount
+  onAccentChange: (accent: PronunciationAccent) => void
+  onAvatarChange: (avatar: string) => void
   onBack: () => void
   onLogout: () => void
   onReset: () => void
 }) {
+  const avatarInput = useRef<HTMLInputElement>(null)
+  const [avatarError, setAvatarError] = useState("")
+  const [avatarBusy, setAvatarBusy] = useState(false)
+
+  const changeAvatar = async (file: File | undefined) => {
+    if (!file) return
+    setAvatarError("")
+    if (!file.type.startsWith("image/")) {
+      setAvatarError("请选择图片文件。")
+      return
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setAvatarError("图片不能超过 10 MB。")
+      return
+    }
+    setAvatarBusy(true)
+    const objectUrl = URL.createObjectURL(file)
+    try {
+      const image = new Image()
+      image.src = objectUrl
+      await image.decode()
+      const canvas = document.createElement("canvas")
+      const outputSize = 160
+      canvas.width = outputSize
+      canvas.height = outputSize
+      const context = canvas.getContext("2d")
+      if (!context) throw new Error("图片处理失败")
+      const scale = Math.max(
+        outputSize / image.naturalWidth,
+        outputSize / image.naturalHeight,
+      )
+      const width = image.naturalWidth * scale
+      const height = image.naturalHeight * scale
+      context.drawImage(
+        image,
+        (outputSize - width) / 2,
+        (outputSize - height) / 2,
+        width,
+        height,
+      )
+      onAvatarChange(canvas.toDataURL("image/jpeg", 0.82))
+    } catch {
+      setAvatarError("头像处理失败，请换一张图片。")
+    } finally {
+      URL.revokeObjectURL(objectUrl)
+      setAvatarBusy(false)
+      if (avatarInput.current) avatarInput.current.value = ""
+    }
+  }
+
   return (
     <div className="screen">
       <PageHeader title="我的账户" description="学习记录会同步到云端账户" onBack={onBack} />
       <section className="account-card">
-        <span className="account-avatar">
-          <UserRound size={28} />
-        </span>
+        <button
+          className={`account-avatar ${user.avatar ? "account-avatar--image" : ""}`}
+          onClick={() => avatarInput.current?.click()}
+          aria-label="更换头像"
+          title="更换头像"
+          disabled={avatarBusy}
+          type="button"
+        >
+          {user.avatar ? (
+            <img src={user.avatar} alt="" />
+          ) : (
+            <UserRound size={28} />
+          )}
+          <span className="account-avatar__edit">
+            {avatarBusy ? (
+              <LoaderCircle className="spin" size={14} />
+            ) : (
+              <Camera size={14} />
+            )}
+          </span>
+        </button>
+        <input
+          ref={avatarInput}
+          className="visually-hidden"
+          type="file"
+          accept="image/*"
+          onChange={(event) => void changeAvatar(event.target.files?.[0])}
+          aria-label="选择头像图片"
+        />
         <div>
           <span className="eyebrow">当前账户</span>
           <h2>{user.username}</h2>
@@ -1769,7 +1866,41 @@ export function SettingsScreen({
               day: "numeric",
             }).format(user.createdAt)}
           </p>
+          {avatarError && <small className="account-card__error">{avatarError}</small>}
         </div>
+      </section>
+
+      <section className="settings-section">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">发音设置</span>
+            <h2>选择朗读口音</h2>
+          </div>
+          <Headphones size={19} />
+        </div>
+        <div className="accent-options" role="group" aria-label="选择发音口音">
+          <button
+            className={user.accent === "uk" ? "active" : ""}
+            onClick={() => onAccentChange("uk")}
+            aria-pressed={user.accent === "uk"}
+            type="button"
+          >
+            <strong>英式</strong>
+            <small>British English</small>
+          </button>
+          <button
+            className={user.accent === "us" ? "active" : ""}
+            onClick={() => onAccentChange("us")}
+            aria-pressed={user.accent === "us"}
+            type="button"
+          >
+            <strong>美式</strong>
+            <small>American English</small>
+          </button>
+        </div>
+        <p className="settings-note">
+          当前使用{user.accent === "us" ? "美式" : "英式"}发音，单词和例句朗读都会同步切换。
+        </p>
       </section>
 
       <section className="settings-section">

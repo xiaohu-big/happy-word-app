@@ -44,6 +44,7 @@ import type {
   BankKey,
   ExerciseKind,
   LearningData,
+  PronunciationAccent,
   RewardMilestone,
   RewardRecord,
   Screen,
@@ -252,6 +253,28 @@ export default function App() {
         learning: update(user.learning),
       })),
     )
+  }
+
+  const changeAccent = (accent: PronunciationAccent) => {
+    if (!currentUser) return
+    setStore((current) =>
+      updateUserInStore(current, currentUser.id, (user) => ({
+        ...user,
+        accent,
+      })),
+    )
+    notify(accent === "us" ? "已切换为美式发音" : "已切换为英式发音")
+  }
+
+  const changeAvatar = (avatar: string) => {
+    if (!currentUser) return
+    setStore((current) =>
+      updateUserInStore(current, currentUser.id, (user) => ({
+        ...user,
+        avatar,
+      })),
+    )
+    notify("头像已更新")
   }
 
   const handleAuth = async (rawUsername: string, password: string) => {
@@ -904,7 +927,11 @@ export default function App() {
             title="打开我的账户"
           >
             <span className="user-chip__avatar">
-              <UserRound size={15} />
+              {currentUser.avatar ? (
+                <img src={currentUser.avatar} alt="" />
+              ) : (
+                <UserRound size={15} />
+              )}
             </span>
             <span>{currentUser.username}</span>
           </button>
@@ -947,6 +974,7 @@ export default function App() {
               total={training.items.length}
               moduleTitle={bankTitle}
               progress={learning.progress[trainingItem.wordKey]}
+              accent={currentUser.accent}
               onNext={advanceStudyCard}
               onBack={() => {
                 setTraining(null)
@@ -967,6 +995,7 @@ export default function App() {
               kind={trainingItem.kind}
               isRetry={trainingItem.isRetry}
               progress={learning.progress[trainingItem.wordKey]}
+              accent={currentUser.accent}
               pool={trainingPool}
               index={training.index}
               total={training.items.length}
@@ -999,6 +1028,7 @@ export default function App() {
             kind={trainingItem.kind}
             isRetry={trainingItem.isRetry}
             progress={learning.progress[trainingItem.wordKey]}
+            accent={currentUser.accent}
             pool={trainingPool}
             index={training.index}
             total={training.items.length}
@@ -1019,6 +1049,7 @@ export default function App() {
             description={`旧词唤醒 · ${warmupIndex + 1}/${warmup.entries.length}`}
             word={warmupWord}
             kind={warmupEntry.kind}
+            accent={currentUser.accent}
             pool={warmupPool}
             index={warmupIndex}
             total={warmup.entries.length}
@@ -1069,6 +1100,8 @@ export default function App() {
         {screen === "settings" && (
           <SettingsScreen
             user={currentUser}
+            onAccentChange={changeAccent}
+            onAvatarChange={changeAvatar}
             onBack={() => setScreen("home")}
             onLogout={logout}
             onReset={() => setConfirmReset(true)}
