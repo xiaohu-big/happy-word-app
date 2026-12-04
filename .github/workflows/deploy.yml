@@ -19,7 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Clone Gitee source
-        run: git clone --depth 1 https://gitee.com/xiaohuya1/happy-word.git app
+        run: |
+          git clone --depth 1 --branch master https://gitee.com/xiaohuya1/happy-word.git app
+          git -C app rev-parse HEAD
+          git -C app log -1 --format='%H %s'
 
       - uses: actions/setup-node@v4
         with:
@@ -35,6 +38,7 @@ jobs:
           npm run build
         env:
           GITHUB_ACTIONS: "true"
+          VITE_BUILD_ID: gitee-${{ github.run_id }}-${{ github.run_attempt }}
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
