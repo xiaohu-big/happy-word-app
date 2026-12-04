@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "dictionary": "python scripts/build-wordbanks.py",
+    "textbooks": "python scripts/import-bnu-textbooks.py",
     "check": "tsc -b"
   },
   "dependencies": {

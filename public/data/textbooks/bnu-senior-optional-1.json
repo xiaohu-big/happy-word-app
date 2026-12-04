@@ -3,97 +3,81 @@
   "title": "北师大版高中英语 · 选择性必修第一册",
   "stage": "senior",
   "edition": "北师大版高中英语 2019",
-  "source": "C3H3-AI/vocab-wordbank · 北师大版词表",
-  "note": "源词表按整册收录，未提供可核验的逐单元边界；本册以完整词汇列表展示。",
+  "source": "北京师范大学出版社公开教材目录及 Vocabulary in Each Unit",
+  "note": "单元目录和词条依据出版社公开词汇页；无法确认单元归属的源词条保留在整册补充词汇。",
   "units": [
     {
-      "id": "whole-book",
-      "title": "整册词汇",
+      "id": "unit-1",
+      "title": "Unit 1 Relationships",
       "words": [
         {
           "en": "trait",
-          "zh": "n. 特性，特点；品质；少许",
-          "phonetic": "[treɪt]"
+          "zh": "n 性格",
+          "phonetic": "tret"
         },
         {
           "en": "niece",
-          "zh": "n. 外甥女，侄女",
-          "phonetic": "[niːs]"
+          "zh": "n 侄女, 外甥女",
+          "phonetic": "nis"
         },
         {
           "en": "nephew",
-          "zh": "n. 侄子；外甥",
-          "phonetic": "[ˈnefjuː]"
+          "zh": "n 侄子, 外甥",
+          "phonetic": "'nɛfju"
         },
         {
           "en": "humour",
-          "zh": "n. 幽默（等于humor）；诙谐\nvt. 迁就；使满足",
-          "phonetic": "[ˈhjuːmə(r)]"
+          "zh": "n 幽默, 诙谐, 幽默感",
+          "phonetic": "'hju:mə"
         },
         {
           "en": "passionate",
-          "zh": "adj. 热情的；热烈的，激昂的；易怒的",
-          "phonetic": "[ˈpæʃənət]"
+          "zh": "adj 热情的",
+          "phonetic": "'pæʃənət"
         },
         {
           "en": "outgoing",
-          "zh": "adj. 对人友好的，开朗的；出发的，外出的；即将离职的；乐于助人的\nn. 外出；流出；开支\nv. 超过；优于（outgo的ing形式）",
-          "phonetic": "[ˈaʊtɡəʊɪŋ]"
-        },
-        {
-          "en": "secondary",
-          "zh": "n. 副手；代理人\nadj. 第二的；中等的；次要的；中级的",
-          "phonetic": "[ˈsekənd(ə)ri]"
-        },
-        {
-          "en": "flu",
-          "zh": "n. 流感",
-          "phonetic": "[fluː]"
+          "zh": "adj 开朗的;外向的;外出的",
+          "phonetic": "'aʊt'goɪŋ"
         },
         {
           "en": "host",
-          "zh": "n. [计] 主机；主人；主持人；许多\nvt. 主持；当主人招待\nvi. 群集；做主人",
-          "phonetic": "[həʊst]"
+          "zh": "n 主人;东道主",
+          "phonetic": "host"
         },
         {
           "en": "incredible",
-          "zh": "adj. 难以置信的，惊人的",
-          "phonetic": "[ɪnˈkredəb(ə)l]"
+          "zh": "adj 不能相信的, 不可信的; 难以置信的, 不可思议的; 惊人的",
+          "phonetic": "ɪn'krɛdəbl"
         },
         {
           "en": "occasionally",
-          "zh": "adv. 偶尔；间或",
-          "phonetic": "[əˈkeɪʒnəli]"
-        },
-        {
-          "en": "emotional",
-          "zh": "adj. 情绪的；易激动的；感动人的",
-          "phonetic": "[ɪˈməʊʃən(ə)l]"
+          "zh": "adv 偶然;非经常地"
         },
         {
           "en": "extremely",
-          "zh": "adv. 非常，极其；极端地",
-          "phonetic": "[ɪkˈstriːmli]"
+          "zh": "adv 极端,极其,非常",
+          "phonetic": "ɪk'strimli"
         },
         {
           "en": "grateful",
-          "zh": "adj. 感谢的；令人愉快的，宜人的",
-          "phonetic": "[ˈɡreɪtf(ə)l]"
+          "zh": "adj 感激的; 令人愉快的",
+          "phonetic": "'ɡretfl"
         },
         {
           "en": "practical",
-          "zh": "adj. 实际的；实用性的",
-          "phonetic": "[ˈpræktɪkl]"
+          "zh": "adj 实践的;实用的",
+          "phonetic": "'præktɪkl"
         },
         {
           "en": "angle",
-          "zh": "n. 角度，角，方面\nvi. 钓鱼；谋取",
-          "phonetic": "[ˈæŋɡ(ə)l]"
+          "zh": "n 角, 角度; 观点, 立场",
+          "phonetic": "'æŋɡl"
         },
         {
           "en": "triangle",
-          "zh": "n. 三角（形）；三角关系；三角形之物；三人一组",
-          "phonetic": "[ˈtraɪæŋɡl]"
+          "zh": "n 三角",
+          "phonetic": "'traɪæŋɡl"
         },
         {
           "en": "for the first time",
@@ -101,18 +85,18 @@
         },
         {
           "en": "hydrogen",
-          "zh": "n. [化学] 氢",
-          "phonetic": "[ˈhaɪdrədʒən]"
+          "zh": "n 氢",
+          "phonetic": "'haɪdrədʒən"
         },
         {
           "en": "rocket",
-          "zh": "n. 火箭\nvt. 用火箭运载\nvi. 飞驰，飞快地移动；迅速增加",
-          "phonetic": "[ˈrɒkɪt]"
+          "zh": "vi 迅速上升, 猛涨;n 火箭",
+          "phonetic": "'rɑkɪt"
         },
         {
           "en": "pour",
-          "zh": "n. 倾泻；流出；骤雨\nvt. 灌，注；倒；倾泻；倾吐\nvi. 倾泻；涌流；斟茶",
-          "phonetic": "[pɔː(r)]"
+          "zh": "v 灌, 倒; 倾泻",
+          "phonetic": "pɔr"
         },
         {
           "en": "pour into",
@@ -120,18 +104,18 @@
         },
         {
           "en": "fuel",
-          "zh": "n. 燃料；刺激因素\nvt. 供以燃料，加燃料\nvi. 得到燃料",
-          "phonetic": "[ˈfjuːəl]"
+          "zh": "vi 加燃料; 加油;n 燃料,燃料剂;vt 给...加燃料;刺激",
+          "phonetic": "'fjuəl"
         },
         {
           "en": "lack",
-          "zh": "vt. 缺乏；不足；没有；需要\nvi. 缺乏；不足；没有\nn. 缺乏；不足",
-          "phonetic": "[læk]"
+          "zh": "n 缺乏,不足;v 缺乏,不足",
+          "phonetic": "læk"
         },
         {
           "en": "presentation",
-          "zh": "n. 展示；描述，陈述；介绍；赠送",
-          "phonetic": "[ˌpreznˈteɪʃn]"
+          "zh": "n 提供, 显示; 外观, 图像; 授予, 赠送; 报告, 介绍; 表演",
+          "phonetic": ",prizɛn'teʃən"
         },
         {
           "en": "a couple of",
@@ -139,377 +123,382 @@
         },
         {
           "en": "used to",
-          "zh": "modalv. （用于过去持续或经常发生的事）曾经\nv. 过去常常"
+          "zh": "modalv. (用于过去持续或经常发生的事)曾经 v. 过去常常"
         },
         {
           "en": "behaviour",
-          "zh": "n. 行为；习性；运行状况（=behavior）",
+          "zh": "n. 行为;习性;运行状况(=behavior)",
           "phonetic": "[bɪˈheɪvjə(r)]"
         },
         {
           "en": "drag",
-          "zh": "n. 拖；拖累\nvi. 拖曳；缓慢而吃力地行进\nvt. 拖累；拖拉；缓慢而吃力地行进",
-          "phonetic": "[dræɡ]"
+          "zh": "v 拖,拉;迫使,硬拉;拖着脚步走;n 累赘; 一吸, 一抽",
+          "phonetic": "dræg"
         },
         {
           "en": "acid",
-          "zh": "n. 酸；<俚>迷幻药\nadj. 酸的；讽刺的；刻薄的",
-          "phonetic": "[ˈæsɪd]"
+          "zh": "adj 酸的, 酸性的;n 酸",
+          "phonetic": "'æsɪd"
         },
         {
           "en": "onion",
-          "zh": "n. 洋葱；洋葱头",
-          "phonetic": "[ˈʌnjən]"
+          "zh": "n 洋葱; 洋葱类植物",
+          "phonetic": "'ʌnjən"
         },
         {
           "en": "access",
-          "zh": "n. 进入；使用权；通路\nvt. 使用；存取；接近",
-          "phonetic": "[ˈækses]"
+          "zh": "n 接近;通道,入口;接近的机会;vt 存取",
+          "phonetic": "'æksɛs"
         },
         {
           "en": "worthwhile",
-          "zh": "adj. 值得做的，值得花时间的",
-          "phonetic": "[ˌwɜːθˈwaɪl]"
+          "zh": "adj 值得花时间的, 值得做的",
+          "phonetic": "'wɝθ'waɪl"
         },
         {
           "en": "educationalist",
-          "zh": "n. 教育家；教育工作者",
+          "zh": "n. 教育家;教育工作者",
           "phonetic": "[ˌedʒuˈkeɪʃənəlɪst]"
         },
         {
           "en": "feedback",
-          "zh": "n. 反馈；成果，资料；回复",
-          "phonetic": "[ˈfiːdbæk]"
-        },
-        {
-          "en": "handle",
-          "zh": "n. [建] 把手；柄；手感；口实\nvt. 处理；操作；运用；买卖；触摸\nvi. 搬运；易于操纵",
-          "phonetic": "[ˈhænd(ə)l]"
+          "zh": "n 回授, 反馈, 反应",
+          "phonetic": "'fidbæk"
         },
         {
           "en": "preference",
-          "zh": "n. 偏爱，倾向；优先权",
-          "phonetic": "[ˈprefrəns]"
+          "zh": "n 喜爱, 偏爱; 偏爱的事物; 优先",
+          "phonetic": "'prɛfrəns"
+        },
+        {
+          "en": "handle",
+          "zh": "n 柄,把手;vt 拿, 触; 操作, 处理",
+          "phonetic": "'hændl"
         },
         {
           "en": "upset",
-          "zh": "n. 混乱；翻倒；颠覆\nadj. 心烦的；混乱的；弄翻的\nvt. 使心烦；颠覆；扰乱\nvi. 翻倒",
-          "phonetic": "[ˌʌpˈset]"
+          "zh": "adj 心烦的, 苦恼的; 不适的;vt 使心烦意乱,使苦恼,使不适;搅乱;弄翻,倾覆;n 翻倒;搅乱;不安;不适",
+          "phonetic": "ʌp'sɛt"
         },
         {
           "en": "ashamed",
-          "zh": "adj. 惭愧的，感到难为情的；耻于……的",
-          "phonetic": "[əˈʃeɪmd]"
+          "zh": "adj 惭愧的, 羞耻的, 害臊的",
+          "phonetic": "ə'ʃemd"
         },
         {
           "en": "intention",
-          "zh": "n. 意图；目的；意向；愈合",
-          "phonetic": "[ɪnˈtenʃ(ə)n]"
+          "zh": "n 意图, 意向, 目的",
+          "phonetic": "ɪn'tɛnʃən"
         },
         {
           "en": "demanding",
-          "zh": "v. 要求；查问（demand的ing形式）\nadj. 苛求的；要求高的；吃力的",
-          "phonetic": "[dɪˈmɑːndɪŋ]"
+          "zh": "adj 苛求的;要求高的;吃力的;v 要求;查问(demand的ing形式)",
+          "phonetic": "dɪ'mændɪŋ"
         },
         {
           "en": "effective",
-          "zh": "adj. 有效的，起作用的；实际的，实在的；给人深刻印象",
-          "phonetic": "[ɪˈfektɪv]"
+          "zh": "adj 有效的; 有影响的",
+          "phonetic": "ɪ'fɛktɪv"
         },
         {
           "en": "raise",
-          "zh": "n. 高地；上升；加薪\nvt. 提高；筹集；养育；升起\nvi. 上升",
-          "phonetic": "[reɪz]"
+          "zh": "v 提高;筹款;抚养",
+          "phonetic": "rez"
         },
         {
           "en": "highlight",
-          "zh": "n. 最精彩的部分；最重要的事情；加亮区\nvt. 突出；强调；使显著；加亮",
-          "phonetic": "[ˈhaɪlaɪt]"
+          "zh": "vt 强调,突出,使显著;n 最精彩的部分; 最重要的事件",
+          "phonetic": "'haɪlaɪt"
         },
         {
           "en": "tense",
-          "zh": "n. 时态\nadj. 紧张的；拉紧的\nvt. 变得紧张；使拉紧\nvi. 拉紧，变得紧张",
-          "phonetic": "[tens]"
+          "zh": "adj 拉紧的;紧张的;v 拉紧, 绷紧;n 时态",
+          "phonetic": "tɛns"
         },
         {
           "en": "manner",
-          "zh": "n. 方式；习惯；种类；规矩；风俗",
-          "phonetic": "[ˈmænə(r)]"
+          "zh": "n 方式; 态度; 风度; 礼貌, 规矩",
+          "phonetic": "'mænɚ"
         },
         {
           "en": "sensitive",
-          "zh": "adj. 敏感的；感觉的；[仪] 灵敏的；感光的；易受伤害的；易受影响的\nn. 敏感的人；有灵异能力的人",
-          "phonetic": "[ˈsensətɪv]"
+          "zh": "adj 敏感的, 灵敏的, 神经过敏的; 容易生气的, 易受伤害的",
+          "phonetic": "'sɛnsətɪv"
         },
         {
           "en": "social networking",
-          "zh": "n. 社会性网络；社交网络"
+          "zh": "n. 社会性网络;社交网络"
         },
         {
           "en": "socialise",
-          "zh": "vt. 使社会化；使社会主义化\nvi. 参加社交活动；发生社交往来（等于socialize）",
+          "zh": "vt. 使社会化;使社会主义化 vi. 参加社交活动;发生社交往来(等于socialize)",
           "phonetic": "[ˈsəʊʃəlaɪz]"
         },
         {
           "en": "laptop",
-          "zh": "n. 膝上型轻便电脑，笔记本电脑",
-          "phonetic": "[ˈlæptɒp]"
+          "zh": "n 膝上型轻便电脑,笔记本电脑",
+          "phonetic": "'læptɑp"
         },
         {
           "en": "constantly",
-          "zh": "adv. 不断地；时常地",
-          "phonetic": "[ˈkɒnstəntli]"
+          "zh": "adv 不断地,时常地",
+          "phonetic": "'kɑnstəntli"
         },
         {
           "en": "app",
-          "zh": "abbr. 应用（Application）；穿甲试验（Armor Piercing Proof）",
+          "zh": "abbr. 应用(Application);穿甲试验(Armor Piercing Proof)",
           "phonetic": "[æp]"
         },
         {
           "en": "dorm",
-          "zh": "n. 宿舍（等于dormitory）",
-          "phonetic": "[dɔːm]"
+          "zh": "n 宿舍",
+          "phonetic": "dɔrm"
         },
         {
-          "en": "flow",
-          "zh": "n. 流动；流量；涨潮，泛滥\nvt. 淹没，溢过\nvi. 流动，涌流；川流不息；飘扬",
-          "phonetic": "[fləʊ]"
+          "en": "low",
+          "zh": "adj 低的;矮的;低下的",
+          "phonetic": "ləʊ"
         },
         {
           "en": "associate",
-          "zh": "n. 同事，伙伴；关联的事物\nadj. 副的；联合的\nvt. 联想；使联合；使发生联系\nvi. 交往；结交",
-          "phonetic": "[əˈsəʊsieɪt]"
+          "zh": "vi 结合; 交往;adj 副的;vt 把...联系在一起;使联合",
+          "phonetic": "ə'soʃɪet"
         },
         {
           "en": "associate with",
-          "zh": "v. 与…联系"
+          "zh": "v. 与...联系"
         },
         {
           "en": "barely",
-          "zh": "adv. 仅仅，勉强；几乎不；公开地；贫乏地",
-          "phonetic": "[ˈbeəli]"
+          "zh": "adv 仅仅, 只不过, 几乎不",
+          "phonetic": "'bɛrli"
         },
         {
           "en": "reserved",
-          "zh": "adj. 保留的，预订的；缄默的，冷淡的，高冷的；包租的",
-          "phonetic": "[rɪˈzɜːvd]"
+          "zh": "adj 保留意见的;矜持的",
+          "phonetic": "rɪ'zɝvd"
         },
         {
           "en": "wired",
-          "zh": "adj. 接有电线的；以铁丝围起的；极其兴奋的\nv. 以金属丝装；打电报给（wire的过去分词）",
+          "zh": "adj. 接有电线的;以铁丝围起的;极其兴奋的 v. 以金属丝装;打电报给(wire的过去分词)",
           "phonetic": "[ˈwaɪəd]"
         },
         {
           "en": "distracted",
-          "zh": "adj. 心烦意乱的；思想不集中的\nv. 分心（distract的过去式）",
-          "phonetic": "[dɪˈstræktɪd]"
+          "zh": "adj 分心的",
+          "phonetic": "dɪ'stræktɪd"
         },
         {
           "en": "reality",
-          "zh": "n. 现实；实际；真实",
-          "phonetic": "[riˈæləti]"
+          "zh": "n 现实, 实际; 真实",
+          "phonetic": "rɪ'æləti"
         },
         {
           "en": "million",
-          "zh": "n. 百万；无数\nadj. 百万的；无数的\nnum. 百万",
-          "phonetic": "[ˈmɪljən]"
+          "zh": "num 百万;n 许多",
+          "phonetic": "'mɪljən"
         },
         {
           "en": "obsess",
-          "zh": "vt. 迷住，缠住；使…着迷；使…困扰",
-          "phonetic": "[əbˈses]"
+          "zh": "v 迷住,缠住;使...着迷;使...困扰",
+          "phonetic": "əb'sɛs"
+        },
+        {
+          "en": "obsess over",
+          "zh": "phr. 对……过分担心；对……着迷",
+          "phonetic": "/əbˈses ˈəʊvə(r)/"
         },
         {
           "en": "mate",
-          "zh": "n. 助手，大副；配偶；同事；配对物\nvt. 使配对；使一致；结伴\nvi. 交配；成配偶；紧密配合",
-          "phonetic": "[meɪt]"
+          "zh": "v 成为配偶, 交配;n 伙伴,同事;配偶,配对物;大副",
+          "phonetic": "met"
         },
         {
           "en": "dominate",
-          "zh": "vt. 控制；支配；占优势；在…中占主要地位\nvi. 占优势；处于支配地位",
-          "phonetic": "[ˈdɒmɪneɪt]"
+          "zh": "vi 拥有优势;vt 在...中占首要地位;支配,统治,控制;耸立于,俯视",
+          "phonetic": "'dɑmɪnet"
         },
         {
           "en": "deadline",
-          "zh": "n. 截止期限，最后期限",
-          "phonetic": "[ˈdedlaɪn]"
+          "zh": "n 最后期限",
+          "phonetic": "ˈdedlaɪn"
         },
         {
           "en": "scroll",
-          "zh": "n. 卷轴，画卷；名册；卷形物\nvi. 成卷形\nvt. 使成卷形",
-          "phonetic": "[skrəʊl]"
+          "zh": "n 卷轴,画卷;名册;卷形物;v 成卷形",
+          "phonetic": "skrol"
         },
         {
           "en": "inch",
-          "zh": "n. 英寸；身高；少许\nvt. 使缓慢地移动\nvi. 慢慢前进",
-          "phonetic": "[ɪntʃ]"
+          "zh": "n 英寸",
+          "phonetic": "ɪntʃ"
         },
         {
           "en": "stimulation",
-          "zh": "n. 刺激；激励，鼓舞",
-          "phonetic": "[ˌstɪmjuˈleɪʃ(ə)n]"
+          "zh": "n 刺激;激励,鼓舞",
+          "phonetic": "ˌstɪmjʊ'leʃn"
         },
         {
           "en": "chase",
-          "zh": "n. 追逐；追赶；追击\nvt. 追逐；追捕；试图赢得；雕镂\nvi. 追逐；追赶；奔跑",
-          "phonetic": "[tʃeɪs]"
+          "zh": "v 追逐, 追赶; 追求",
+          "phonetic": "tʃeɪs"
         },
         {
           "en": "desperate",
-          "zh": "adj. 不顾一切的；令人绝望的；极度渴望的",
-          "phonetic": "[ˈdespərət]"
+          "zh": "adj 拼死的, 不顾一切的; 绝望的; 极需要的",
+          "phonetic": "'dɛspərət"
         },
         {
           "en": "intense",
-          "zh": "adj. 强烈的；紧张的；非常的；热情的",
-          "phonetic": "[ɪnˈtens]"
+          "zh": "adj 强烈的; 紧张的; 认真的; 热情的",
+          "phonetic": "ɪn'tɛns"
         },
         {
           "en": "depressed",
-          "zh": "adj. 沮丧的；萧条的；压低的\nv. 使沮丧；使萧条（depress的过去式和过去分词形式）；压低",
-          "phonetic": "[dɪˈprest]"
+          "zh": "adj 萧条的;沮丧的",
+          "phonetic": "dɪ'prɛst"
         },
         {
           "en": "delay",
-          "zh": "n. 延期；耽搁；被耽搁或推迟的时间\nvt. 延期；耽搁\nvi. 延期；耽搁",
-          "phonetic": "[dɪˈleɪ]"
+          "zh": "v 推迟,延期",
+          "phonetic": "dɪ'le"
         },
         {
           "en": "chatter",
-          "zh": "n. 唠叨；饶舌；（动物的）啁啾声；潺潺流水声\nvt. 喋喋不休地说；使卡嗒卡嗒作声\nvi. 唠叨；喋喋不休；（动物等）吱吱叫",
-          "phonetic": "[ˈtʃætə(r)]"
+          "zh": "v 喋喋不休;n 喋喋不休",
+          "phonetic": "'tʃætɚ"
         },
         {
           "en": "chatter away",
-          "zh": "不停地咯咯作响；喋喋"
+          "zh": "不停地咯咯作响;喋喋"
         },
         {
           "en": "bend",
-          "zh": "n. 弯曲\nvt. 使弯曲；使屈服；使致力；使朝向\nvi. 弯曲，转弯；屈服；倾向；专心于",
-          "phonetic": "[bend]"
+          "zh": "v 使弯曲;弯曲",
+          "phonetic": "bɛnd"
         },
         {
           "en": "extraordinary",
-          "zh": "adj. 非凡的；特别的；离奇的；临时的；特派的",
-          "phonetic": "[ɪkˈstrɔːdnri]"
+          "zh": "adj 非同寻常的, 特别的",
+          "phonetic": "ɪkˈstrɔrdənerɪ; ɪkˈstrɔrdnˌɛrɪ"
         },
         {
           "en": "rude",
-          "zh": "adj. 粗鲁的；无礼的；狂暴的；未开化的",
-          "phonetic": "[ruːd]"
+          "zh": "adj 粗鲁的, 不礼貌的; 粗糙的, 粗陋的",
+          "phonetic": "rud"
         },
         {
           "en": "complain",
-          "zh": "vi. 投诉；发牢骚；诉说\nvt. 抱怨；控诉",
-          "phonetic": "[kəmˈpleɪn]"
+          "zh": "vi 抱怨, 诉苦; 控告, 投诉",
+          "phonetic": "kəm'plen"
         },
         {
           "en": "appointment",
-          "zh": "n. 任命；约定；任命的职位",
-          "phonetic": "[əˈpɔɪntmənt]"
+          "zh": "n 任命; 约定; 约会; 委任的职位",
+          "phonetic": "ə'pɔɪntmənt"
         },
         {
           "en": "alcoholic",
-          "zh": "n. 酒鬼，酗酒者\nadj. 酒精的，含酒精的",
-          "phonetic": "[ˌælkəˈhɒlɪk]"
+          "zh": "adj 酒精的,含酒精的;n 酒鬼,酗酒者",
+          "phonetic": ",ælkə'hɔlɪk"
         },
         {
           "en": "booze",
-          "zh": "n. 酒；酒宴\nvi. 豪饮；痛饮",
-          "phonetic": "[buːz]"
+          "zh": "n 酒;酒宴;v 豪饮;痛饮",
+          "phonetic": "bu:z"
         },
         {
           "en": "hard-wired",
-          "zh": "adj. [计] 硬连线的，硬接线的",
+          "zh": "adj. [计] 硬连线的,硬接线的",
           "phonetic": "['hɑ:d'waiəd]"
         },
         {
           "en": "invitation",
-          "zh": "n. 邀请；引诱；请帖；邀请函",
-          "phonetic": "[ˌɪnvɪˈteɪʃn]"
+          "zh": "n 邀请, 招待; 请柬; 吸引, 诱惑",
+          "phonetic": "ˌɪnvɪˈteɪʃn"
         },
         {
           "en": "organise",
-          "zh": "vi. 组织起来；组织工会\nvt. 组织（等于organize）；有机化；给予生机",
-          "phonetic": "[ˈɔːɡənaɪz]"
+          "zh": "v 组织起来;组织工会",
+          "phonetic": "'ɔrgə,naɪz"
         },
         {
           "en": "behalf",
-          "zh": "n. 代表；利益",
-          "phonetic": "[bɪˈhɑːf]"
+          "zh": "n 利益",
+          "phonetic": "bɪ'hæf"
         },
         {
           "en": "on behalf of sb",
-          "zh": "代表某人；代表…的利益"
-        },
-        {
-          "en": "so far",
-          "zh": "na. 就是那么些；到现在为止；到目前(此地)为止；就此范围来说"
+          "zh": "代表某人;代表...的利益"
         },
         {
           "en": "topic",
-          "zh": "n. 主题（等于theme）；题目；一般规则；总论",
-          "phonetic": "[ˈtɒpɪk]"
+          "zh": "n 题目, 论题, 话题",
+          "phonetic": "'tɑpɪk"
         },
         {
           "en": "innovation",
-          "zh": "n. 创新，革新；新方法",
-          "phonetic": "[ˌɪnəˈveɪʃ(ə)n]"
+          "zh": "n 改革,创新",
+          "phonetic": ",ɪnə'veʃən"
         },
         {
           "en": "competitor",
-          "zh": "n. 竞争者，对手",
-          "phonetic": "[kəmˈpetɪtə(r)]"
+          "zh": "n 竞争者,对手",
+          "phonetic": "kəm'pɛtɪtɚ"
         },
         {
           "en": "clarity",
-          "zh": "n. 清楚，明晰；透明",
-          "phonetic": "[ˈklærəti]"
+          "zh": "n 清晰,清楚",
+          "phonetic": "'klærəti"
         },
         {
           "en": "fluency",
-          "zh": "n. （语言、文章）流利；（技能）娴熟\nn. 流畅度（写作演讲等）",
-          "phonetic": "[ˈfluːənsi]"
+          "zh": "n. 流利；流畅",
+          "phonetic": "/ˈfluːənsi/"
         },
         {
           "en": "progression",
-          "zh": "n. 前进；连续",
+          "zh": "n. 前进;连续",
           "phonetic": "[prəˈɡreʃ(ə)n]"
         },
         {
           "en": "engagement",
-          "zh": "n. 婚约；约会；交战；诺言\nn. 参与度（指用户点赞、转发、评论、下载文档、观看视频、咨询等交互行为）",
-          "phonetic": "[ɪnˈɡeɪdʒmənt]"
+          "zh": "n 婚约",
+          "phonetic": "ɪn'ɡedʒmənt"
         },
         {
           "en": "take up",
-          "zh": "na. 拿起；举起；拾起；给搭(火车等)",
+          "zh": "na. 拿起;举起;拾起;给搭(火车等)",
           "phonetic": "[ˈteɪk ʌp]"
         },
         {
           "en": "sincerely",
-          "zh": "adv. 真诚地；由衷地，诚恳地",
-          "phonetic": "[sɪnˈsɪəli]"
+          "zh": "adv 真诚地;由衷地,诚恳地",
+          "phonetic": "sɪn'sɪrli"
         },
         {
           "en": "belong",
-          "zh": "vi. 属于，应归入；居住；适宜；应被放置",
-          "phonetic": "[bɪˈlɒŋ]"
+          "zh": "v 属于",
+          "phonetic": "bɪ'lɔŋ"
+        },
+        {
+          "en": "belong to",
+          "zh": "v. 属于;附属"
         },
         {
           "en": "approval",
-          "zh": "n. 批准；认可；赞成",
-          "phonetic": "[əˈpruːv(ə)l]"
+          "zh": "n 赞成, 同意, 批准",
+          "phonetic": "əˈpruvl"
         },
         {
           "en": "defend",
-          "zh": "vi. 保卫；防守\nvt. 辩护；防护",
-          "phonetic": "[dɪˈfend]"
+          "zh": "v 保卫,防守",
+          "phonetic": "dɪ'fɛnd"
         },
         {
           "en": "principle",
-          "zh": "n. 原理，原则；主义，道义；本质，本义；根源，源泉",
-          "phonetic": "[ˈprɪnsəpl]"
+          "zh": "n 原则, 原理, 道义; 基本信念, 信条",
+          "phonetic": "'prɪnsəpl"
         },
         {
           "en": "unmotivated",
@@ -518,302 +507,302 @@
         },
         {
           "en": "politics",
-          "zh": "n. 政治，政治学；政治活动；政纲",
-          "phonetic": "[ˈpɒlətɪks]"
+          "zh": "n 政治, 政治学; 政纲, 政见",
+          "phonetic": "'pɑlətɪks"
         },
         {
           "en": "contrast",
-          "zh": "n. 对比；差别；对照物\nvt. 使对比；使与…对照\nvi. 对比；形成对照",
-          "phonetic": "[ˈkɒntrɑːst]"
+          "zh": "vi 形成对比, 对比之下显出区别;n 对比, 对照; 反差;vt 对比,对照",
+          "phonetic": "'kɑntræst"
         },
         {
           "en": "in contrast to",
-          "zh": "un. 相形之下；与…相比；与…相反；与…对比"
+          "zh": "un. 相形之下;与...相比;与...相反;与...对比"
         },
         {
           "en": "motivation",
-          "zh": "n. 动机；积极性；推动",
-          "phonetic": "[ˌməʊtɪˈveɪʃn]"
-        },
+          "zh": "n 激励,刺激",
+          "phonetic": ",motə'veʃən"
+        }
+      ]
+    },
+    {
+      "id": "unit-2",
+      "title": "Unit 2 Success",
+      "words": [
         {
           "en": "persistent",
-          "zh": "adj. 固执的，坚持的；持久稳固的",
-          "phonetic": "[pəˈsɪstənt]"
-        },
-        {
-          "en": "determined",
-          "zh": "v. 决定；断定（determine的过去分词）\nadj. 决定了的；坚决的",
-          "phonetic": "[dɪˈtɜːmɪnd]"
+          "zh": "adj 坚持的, 不屈不挠的; 持续不断的; 反复出现的",
+          "phonetic": "pə'zɪstənt"
         },
         {
           "en": "optimistic",
-          "zh": "adj. 乐观的；乐观主义的",
-          "phonetic": "[ˌɒptɪˈmɪstɪk]"
+          "zh": "adj 乐观的, 乐观主义的",
+          "phonetic": ",ɑptɪ'mɪstɪk"
         },
         {
           "en": "astronaut",
-          "zh": "n. 宇航员，航天员；太空旅行者",
-          "phonetic": "[ˈæstrənɔːt]"
-        },
-        {
-          "en": "disciplined",
-          "zh": "adj. 遵守纪律的；受过训练的\nv. 使有纪律（discipline的过去分词）；训导",
-          "phonetic": "[ˈdɪsəplɪnd]"
+          "zh": "n 宇宙航行员,宇航员",
+          "phonetic": "'æstrə'nɔt"
         },
         {
           "en": "committed",
-          "zh": "v. 承诺；委托；干坏事；付诸（commit的过去分词）\nadj. 坚定的；效忠的；承担义务的",
-          "phonetic": "[kəˈmɪtɪd]"
+          "zh": "adj 坚定的;效忠的;承担义务的;v 承诺;委托;干坏事;付诸(commit的过去分词)",
+          "phonetic": "kə'mitid"
+        },
+        {
+          "en": "disciplined",
+          "zh": "adj. 遵守纪律的;受过训练的 v. 使有纪律(discipline的过去分词);训导",
+          "phonetic": "[ˈdɪsəplɪnd]"
         },
         {
           "en": "enthusiastic",
-          "zh": "adj. 热情的；热心的；狂热的",
-          "phonetic": "[ɪnˌθjuːziˈæstɪk]"
+          "zh": "adj 热情的,热心的",
+          "phonetic": "ɪn,θuzɪ'æstɪk"
         },
         {
           "en": "ambitious",
-          "zh": "adj. 野心勃勃的；有雄心的；热望的；炫耀的",
-          "phonetic": "[æmˈbɪʃəs]"
+          "zh": "adj 有雄心的,野心勃勃的",
+          "phonetic": "æm'bɪʃəs"
         },
         {
           "en": "appreciative",
-          "zh": "adj. 感激的；赏识的；有欣赏力的；承认有价值的",
-          "phonetic": "[əˈpriːʃətɪv]"
+          "zh": "adj 表示赞赏的,感谢的",
+          "phonetic": "ə'priʃətɪv"
         },
         {
           "en": "make sense",
-          "zh": "na. (话等)有意义；合理；有道理；讲得通"
+          "zh": "na. (话等)有意义;合理;有道理;讲得通"
         },
         {
           "en": "injury",
-          "zh": "n. 伤害，损害；受伤处",
-          "phonetic": "[ˈɪndʒəri]"
+          "zh": "n 损害, 伤害; 受伤处",
+          "phonetic": "'ɪndʒəri"
         },
         {
           "en": "career",
-          "zh": "n. 生涯；职业；事业；速度，全速\nadj. 作为毕生职业的\nvi. 全速前进，猛冲",
-          "phonetic": "[kəˈrɪə(r)]"
-        },
-        {
-          "en": "commitment",
-          "zh": "n. 承诺，保证；委托；承担义务；献身",
-          "phonetic": "[kəˈmɪtmənt]"
+          "zh": "n 生涯, 职业, 经历",
+          "phonetic": "kə'rɪr"
         },
         {
           "en": "cooperation",
-          "zh": "n. 合作，协作；[劳经] 协力",
-          "phonetic": "[kəʊˌɒpəˈreɪʃn]"
+          "zh": "n 合作,协作;[劳经] 协力",
+          "phonetic": "ko,ɑpə'reʃən"
         },
         {
           "en": "employee",
-          "zh": "n. 雇员；从业员工",
-          "phonetic": "[ɪmˈplɔɪiː]"
+          "zh": "n 受雇者, 雇员, 雇工",
+          "phonetic": "ɪmˈplɔɪi;ɛmplɔɪˈi"
         },
         {
           "en": "millionaire",
-          "zh": "n. 百万富翁；大富豪\nadj. 100万以上人口的",
-          "phonetic": "[ˌmɪljəˈneə(r)]"
+          "zh": "n 百分富翁,巨富",
+          "phonetic": ",mɪljə'nɛr"
         },
         {
           "en": "comfortably",
-          "zh": "adv. 舒服地；安乐地；充裕地",
+          "zh": "adv. 舒服地;安乐地;充裕地",
           "phonetic": "[ˈkʌmftəbli; ˈkʌmfətəbli]"
         },
         {
-          "en": "professor",
-          "zh": "n. 教授；教师；公开表示信仰的人",
-          "phonetic": "[prəˈfesə(r)]"
-        },
-        {
           "en": "symbol",
-          "zh": "n. 象征；符号；标志",
-          "phonetic": "[ˈsɪmb(ə)l]"
+          "zh": "n 象征; 符号, 标志",
+          "phonetic": "'sɪmbl"
         },
         {
           "en": "ultimate",
-          "zh": "n. 终极；根本；基本原则\nadj. 最终的；极限的；根本的",
-          "phonetic": "[ˈʌltɪmət]"
+          "zh": "adj 最后的,最终的;n 终极, 顶点",
+          "phonetic": "ˈʌltəmɪt"
+        },
+        {
+          "en": "professor",
+          "zh": "n 教授"
         },
         {
           "en": "fortune",
-          "zh": "n. 财富；命运；运气\nvt. 给予财富\nvi. 偶然发生",
-          "phonetic": "[ˈfɔːtʃuːn]"
+          "zh": "n 运气;巨款;命运",
+          "phonetic": "'fɔrtʃən"
         },
         {
           "en": "dormitory",
-          "zh": "n. 宿舍，学生宿舍\nadj. 住宅区的",
-          "phonetic": "[ˈdɔːmətri]"
+          "zh": "n 集体寝室, 宿舍",
+          "phonetic": "'dɔrmətɔri"
         },
         {
           "en": "furniture",
-          "zh": "n. 家具；设备；储藏物",
-          "phonetic": "[ˈfɜːnɪtʃə(r)]"
+          "zh": "n 家具",
+          "phonetic": "'fɝnɪtʃɚ"
         },
         {
           "en": "appreciate",
-          "zh": "vi. 增值；涨价\nvt. 欣赏；感激；领会；鉴别",
-          "phonetic": "[əˈpriːʃieɪt]"
+          "zh": "vt 重视, 赏识; 领会, 体会; 感谢; 增值",
+          "phonetic": "ə'priʃɪet"
         },
         {
           "en": "hunger",
-          "zh": "n. 饿，饥饿；渴望\nvt. 使……挨饿\nvi. 渴望；挨饿",
-          "phonetic": "[ˈhʌŋɡə(r)]"
+          "zh": "n 饿,饥饿;渴望",
+          "phonetic": "'hʌŋɡɚ"
         },
         {
           "en": "get on",
-          "zh": "na. 上马；安上；过日子；相投 (with together)"
+          "zh": "na. 上马;安上;过日子;相投 (with together)"
         },
         {
           "en": "guilty",
-          "zh": "adj. 有罪的；内疚的",
-          "phonetic": "[ˈɡɪlti]"
+          "zh": "adj 内疚的; 有罪的",
+          "phonetic": "'ɡɪlti"
         },
         {
-          "en": "drop out",
-          "zh": "na. 退出；(因不满传统制度而)退出正常社会；落出；隐退"
+          "en": "dropout",
+          "zh": "n 辍学者",
+          "phonetic": "'drɑpaʊt"
         },
         {
           "en": "hybrid",
-          "zh": "n. 杂种，混血儿；混合物\nadj. 混合的；杂种的",
-          "phonetic": "[ˈhaɪbrɪd]"
+          "zh": "n 杂种,混血儿;混合物;adj 混合的;杂种的",
+          "phonetic": "'haɪbrɪd"
         },
         {
           "en": "influential",
-          "zh": "adj. 有影响的；有势力的\nn. 有影响力的人物",
-          "phonetic": "[ˌɪnfluˈenʃl]"
+          "zh": "adj 有影响的; 有权势的",
+          "phonetic": ",ɪnflu'ɛnʃl"
         },
         {
           "en": "devote",
-          "zh": "vt. 致力于；奉献",
-          "phonetic": "[dɪˈvəʊt]"
+          "zh": "vt 将...奉献给; 把...专用",
+          "phonetic": "dɪ'vot"
         },
         {
           "en": "devote ... to",
-          "zh": "v. 把…贡献给"
+          "zh": "v. 把...贡献给"
         },
         {
           "en": "production",
-          "zh": "n. 成果；产品；生产；作品",
-          "phonetic": "[prəˈdʌkʃn]"
+          "zh": "n 生产;总产量",
+          "phonetic": "prə'dʌkʃən"
         },
         {
-          "en": "minimum",
-          "zh": "n. 最小值；最低限度；最小化；最小量\nadj. 最小的；最低的",
-          "phonetic": "[ˈmɪnɪməm]"
+          "en": "vision",
+          "zh": "n 想象力; 梦幻; 视力, 视觉",
+          "phonetic": "'vɪʒən"
+        },
+        {
+          "en": "telecommunications",
+          "zh": "n 通讯行业:服务类型变更,缴纳话费,账户总览等所有业务均可通过移动设备完成",
+          "phonetic": "'tɛləkə'mjʊnə'keʃənz"
         },
         {
           "en": "championship",
-          "zh": "n. 锦标赛；冠军称号；冠军的地位",
-          "phonetic": "[ˈtʃæmpiənʃɪp]"
+          "zh": "n 锦标赛;冠军称号;冠军的地位",
+          "phonetic": "'tʃæmpɪənʃɪp"
         },
         {
           "en": "publisher",
-          "zh": "n. 出版者，出版商；发行人",
-          "phonetic": "[ˈpʌblɪʃə(r)]"
+          "zh": "n 出版者,出版商;发行人",
+          "phonetic": "'pʌblɪʃɚ"
         },
         {
           "en": "reject",
-          "zh": "n. 被弃之物或人；次品\nvt. 拒绝；排斥；抵制；丢弃",
-          "phonetic": "[rɪˈdʒekt]"
+          "zh": "vt 拒绝; 拒纳, 退回;n 次品",
+          "phonetic": "rɪ'dʒɛkt"
         },
         {
           "en": "contract",
-          "zh": "n. 合同；婚约\nvt. 感染；订约；使缩短\nvi. 收缩；感染；订约",
-          "phonetic": "[ˈkɒntrækt; kənˈtrækt]"
+          "zh": "v 缩小; 订合同; 感染, 染上;n 契约, 合同",
+          "phonetic": "'kɑntrækt"
         },
         {
           "en": "motivating",
-          "zh": "v. 激励；刺激；调动…的积极性（motivate的ing形式）"
+          "zh": "v. 激励;刺激;调动...的积极性(motivate的ing形式)"
         },
         {
           "en": "limit",
-          "zh": "n. 限制；限度；界线\nvt. 限制；限定",
-          "phonetic": "[ˈlɪmɪt]"
+          "zh": "n 限度;限制;范围",
+          "phonetic": "'lɪmɪt"
         },
         {
           "en": "distraction",
-          "zh": "n. 注意力分散；消遣；心烦意乱",
-          "phonetic": "[dɪˈstrækʃn]"
+          "zh": "n 分心的事; 心烦意乱; 精神错乱; 娱乐, 消遣",
+          "phonetic": "dɪ'strækʃən"
         },
         {
           "en": "convince",
-          "zh": "vt. 说服；使确信，使信服",
-          "phonetic": "[kənˈvɪns]"
+          "zh": "vt 使确信, 使信服, 说服",
+          "phonetic": "kən'vɪns"
         },
         {
           "en": "extreme",
-          "zh": "n. 极端；末端；最大程度；极端的事物\nadj. 极端的；极度的；偏激的；尽头的",
-          "phonetic": "[ɪkˈstriːm]"
+          "zh": "adj 极度的;末端的;n 极端, 过分",
+          "phonetic": "ɪk'strim"
         },
         {
           "en": "strive",
-          "zh": "vi. 努力；奋斗；抗争",
-          "phonetic": "[straɪv]"
+          "zh": "v 努力,奋斗,力求",
+          "phonetic": "straɪv"
         },
         {
-          "en": "encyclopedia",
-          "zh": "n. 百科全书（亦是encyclopaedia）",
-          "phonetic": "[ɪnˌsaɪkləˈpiːdiə]"
+          "en": "encyclopaedia",
+          "zh": "n 百科全书",
+          "phonetic": "ɪn,saɪklə'pidɪə"
         },
         {
           "en": "entry",
-          "zh": "n. 进入；入口；条目；登记；报关手续；对土地的侵占",
-          "phonetic": "[ˈentri]"
+          "zh": "n 入口处; 登记; 进入; 参赛者名单; 条目",
+          "phonetic": "'ɛntri"
         },
         {
           "en": "academic",
-          "zh": "n. 大学生，大学教师；学者\nadj. 学术的；理论的；学院的",
-          "phonetic": "[ˌækəˈdemɪk]"
+          "zh": "adj 学院的; 学术的; 纯理论的, 不切实际的",
+          "phonetic": ",ækə'dɛmɪk"
         },
         {
           "en": "ruin",
-          "zh": "n. 废墟；毁坏；灭亡\nvt. 毁灭；使破产\nvi. 破产；堕落；被毁灭",
-          "phonetic": "[ˈruːɪn]"
+          "zh": "v 毁坏;n 毁灭;废墟",
+          "phonetic": "'ruɪn"
         },
         {
           "en": "skip",
-          "zh": "n. 跳跃；跳读\nvt. 跳过；遗漏\nvi. 跳跃；跳绳；遗漏；跳读",
-          "phonetic": "[skɪp]"
+          "zh": "v 蹦跳着走;跳绳;略过",
+          "phonetic": "skɪp"
         },
         {
           "en": "defensive",
-          "zh": "n. 防御；守势\nadj. 自卫的；防御用的",
-          "phonetic": "[dɪˈfensɪv]"
+          "zh": "adj 防守的,防御的",
+          "phonetic": "dɪ'fɛnsɪv"
         },
         {
           "en": "element",
-          "zh": "n. 元素；要素；原理；成分；自然环境",
-          "phonetic": "[ˈelɪmənt]"
+          "zh": "n 成分, 要素, 元素; 基础, 纲要; 自然力",
+          "phonetic": "'ɛləmənt"
         },
         {
-          "en": "workout",
-          "zh": "n. 锻炼；练习；试验",
-          "phonetic": "[ˈwɜːkaʊt]"
+          "en": "work out",
+          "zh": "v. 作出;拟定;制定;计划一下"
         },
         {
           "en": "intensity",
-          "zh": "n. 强度；强烈；[电子] 亮度；紧张",
-          "phonetic": "[ɪnˈtensəti]"
+          "zh": "n 强烈, 剧烈; 强度",
+          "phonetic": "ɪn'tɛnsəti"
         },
         {
           "en": "selfish",
-          "zh": "adj. 自私的；利己主义的",
-          "phonetic": "[ˈselfɪʃ]"
+          "zh": "adj 自私的, 利己的",
+          "phonetic": "'sɛlfɪʃ"
         },
         {
           "en": "sacrifice",
-          "zh": "n. 牺牲；祭品；供奉\nvt. 牺牲；献祭；亏本出售\nvi. 献祭；奉献",
-          "phonetic": "[ˈsækrɪfaɪs]"
+          "zh": "v 牺牲,舍身;献祭,供奉;n 牺牲; 供奉; 祭品",
+          "phonetic": "'sækrɪfaɪs"
         },
         {
           "en": "countless",
-          "zh": "adj. 无数的；数不尽的",
-          "phonetic": "[ˈkaʊntləs]"
+          "zh": "adj 无数的;数不尽的",
+          "phonetic": "'kaʊntləs"
         },
         {
           "en": "hire",
-          "zh": "n. 雇用，租用；租金，工钱\nvt. 雇用；出租\nvi. 雇用，租用；受雇",
-          "phonetic": "[ˈhaɪə(r)]"
+          "zh": "n&vt 租用; 雇用",
+          "phonetic": "'haɪɚ"
         },
         {
           "en": "triathlete",
@@ -822,17 +811,12 @@
         },
         {
           "en": "boil",
-          "zh": "n. 沸腾，煮沸；疖子\nvt. 煮沸，烧开；使…激动；使…蒸发\nvi. 煮沸，沸腾；激动，激昂",
-          "phonetic": "[bɔɪl]"
+          "zh": "v 沸腾;汽化;煮沸",
+          "phonetic": "bɔɪl"
         },
         {
           "en": "boil down to sth.",
-          "zh": "na. (被)归结起来是…；(审判等到最后)表明"
-        },
-        {
-          "en": "enormous",
-          "zh": "adj. 庞大的，巨大的；凶暴的，极恶的",
-          "phonetic": "[ɪˈnɔːməs]"
+          "zh": "na. (被)归结起来是...;(审判等到最后)表明"
         },
         {
           "en": "stay in",
@@ -840,13 +824,13 @@
         },
         {
           "en": "length",
-          "zh": "n. 长度，长；时间的长短；（语）音长",
-          "phonetic": "[leŋkθ]"
+          "zh": "n 长,长度;一段",
+          "phonetic": "[leŋθ]"
         },
         {
           "en": "rugby",
-          "zh": "n. 英式橄榄球；拉格比（英格兰中部的城市）",
-          "phonetic": "[ˈrʌɡbi]"
+          "zh": "n 英式橄榄球;拉格比(英格兰中部的城市)",
+          "phonetic": "'rʌɡbi"
         },
         {
           "en": "apply oneself to sth.",
@@ -854,194 +838,176 @@
         },
         {
           "en": "apart",
-          "zh": "adj. 分离的；与众不同的\nadv. 相距；与众不同地；分离着",
-          "phonetic": "[əˈpɑːt]"
+          "zh": "adv 成距离,相间隔;分开,除去;adj 分离的, 分隔的",
+          "phonetic": "ə'pɑrt"
         },
         {
-          "en": "set sb. apart",
-          "zh": "na. 分开；分离；留出(充当别用)"
-        },
-        {
-          "en": "set sth. apart",
-          "zh": "na. 分开；分离；留出(充当别用)"
-        },
-        {
-          "en": "platform",
-          "zh": "n. 平台；月台，站台；坛；讲台",
-          "phonetic": "[ˈplætfɔːm]"
+          "en": "set sb. / sth. apart",
+          "zh": "使与众不同"
         },
         {
           "en": "injured",
-          "zh": "adj. 受伤的；受损害的",
+          "zh": "adj. 受伤的;受损害的",
           "phonetic": "[ˈɪndʒəd]"
         },
         {
           "en": "outstanding",
-          "zh": "adj. 杰出的；显著的；未解决的；未偿付的\nn. 未偿贷款",
-          "phonetic": "[aʊtˈstændɪŋ]"
+          "zh": "adj 突出的, 杰出的; 未解决的; 未偿付的",
+          "phonetic": "'aʊt'stændɪŋ"
         },
         {
           "en": "average",
-          "zh": "n. 平均；平均数；海损\nadj. 平均的；普通的；通常的\nvt. 算出…的平均数；将…平均分配；使…平衡\nvi. 平均为；呈中间色",
-          "phonetic": "[ˈævərɪdʒ]"
+          "zh": "adj 平均的;平常的;v 平均;n 平均数,平均",
+          "phonetic": "'ævərɪdʒ"
         },
         {
           "en": "normal",
-          "zh": "adj. 正常的；正规的，标准的\nn. 正常；标准；常态",
-          "phonetic": "[ˈnɔːm(ə)l]"
+          "zh": "adj 正常的, 平常的; 正规的, 规范的",
+          "phonetic": "'nɔrml"
         },
         {
           "en": "iron",
-          "zh": "n. 熨斗；烙铁；坚强\nadj. 铁的；残酷的；刚强的\nvt. 熨；用铁铸成\nvi. 熨衣；烫平",
-          "phonetic": "[ˈaɪən]"
+          "zh": "n 铁;v 烫(衣)",
+          "phonetic": "'aɪɚn"
         },
         {
           "en": "hammer",
-          "zh": "n. 铁锤；链球；[解剖] 锤骨；音锤\nvi. 锤击；敲打；重复\nvt. 锤击；锤打",
-          "phonetic": "[ˈhæmə(r)]"
+          "zh": "v 锤击;n 锤,榔头",
+          "phonetic": "'hæmɚ"
         },
         {
           "en": "recognised",
-          "zh": "v. 承认；认出；辨别（recognise的过去分词）\nadj. 认可的"
-        },
-        {
-          "en": "contribute",
-          "zh": "vt. 贡献，出力；投稿；捐献\nvi. 贡献，出力；投稿；捐献\n[ 过去式 contributed 过去分词 contributed 现在分词 contributing ]",
-          "phonetic": "[kənˈtrɪbjuːt]"
+          "zh": "v. 承认;认出;辨别(recognise的过去分词) adj. 认可的"
         },
         {
           "en": "style",
-          "zh": "n. 风格；时尚；类型；字体\nvt. 设计；称呼；使合潮流\nvi. 设计式样；用刻刀作装饰画",
-          "phonetic": "[staɪl]"
+          "zh": "n 风格;时尚;类型;字体;v 设计;称呼;使合潮流",
+          "phonetic": "staɪl"
         },
         {
           "en": "retire",
-          "zh": "n. 退休；退隐；退兵信号\nvi. 退休；撤退；退却\nvt. 退休；离开；收回",
-          "phonetic": "[rɪˈtaɪə(r)]"
+          "zh": "vi 退休, 退役; 退下, 退出, 撤退; 就寝",
+          "phonetic": "rɪ'taɪɚ"
         },
         {
           "en": "retire from",
-          "zh": "退休；从……退休；退出"
+          "zh": "退休;从......退休;退出"
         },
         {
           "en": "leadership",
-          "zh": "n. 领导能力；领导阶层",
-          "phonetic": "[ˈliːdəʃɪp]"
+          "zh": "n 领导",
+          "phonetic": "'lidɚʃɪp"
         },
         {
           "en": "devotion",
-          "zh": "n. 献身，奉献；忠诚；热爱",
-          "phonetic": "[dɪˈvəʊʃn]"
-        },
-        {
-          "en": "advanced",
-          "zh": "adj. 先进的；高级的；晚期的；年老的\nv. 前进；增加；上涨（advance的过去式和过去分词形式）",
-          "phonetic": "[ədˈvɑːnst]"
+          "zh": "n 献身, 奉献; 忠实; 热爱; 虔诚",
+          "phonetic": "dɪ'voʃən"
         },
         {
           "en": "forwards",
-          "zh": "adv. 向前；今后",
-          "phonetic": "[ˈfɔːwədz]"
+          "zh": "adv 向前;今后",
+          "phonetic": "'fɔrwɚdz"
         },
         {
           "en": "collapse",
-          "zh": "n. 倒塌；失败；衰竭\nvt. 使倒塌，使崩溃；使萎陷；折叠\nvi. 倒塌；瓦解；暴跌",
-          "phonetic": "[kəˈlæps]"
+          "zh": "v 倒坍;塌下;n 突然失败;突然瓦解",
+          "phonetic": "kə'læps"
         },
         {
           "en": "reference",
-          "zh": "n. 参考，参照；涉及，提及；参考书目；介绍信；证明书\nvt. 引用\nvi. 引用",
-          "phonetic": "[ˈrefrəns]"
+          "zh": "n 提到, 论及; 参考; 引文; 参考书目; 证明书, 证明人",
+          "phonetic": "'rɛfrəns"
         },
         {
           "en": "faith",
-          "zh": "n. 信仰；信念；信任；忠实",
-          "phonetic": "[feɪθ]"
+          "zh": "n 信任; 信心; 信仰, 信条; 忠诚",
+          "phonetic": "feθ"
         },
         {
           "en": "discipline",
-          "zh": "n. 学科；纪律；训练；惩罚\nvt. 训练，训导；惩戒",
-          "phonetic": "[ˈdɪsəplɪn]"
+          "zh": "n 纪律;训练;惩罚;学科;vt 训练; 惩罚, 处罚",
+          "phonetic": "'dɪsəplɪn"
         },
         {
           "en": "found",
-          "zh": "v. 找到（find的过去分词）\nvt. 创立，建立；创办",
-          "phonetic": "[faʊnd]"
+          "zh": "v 创立,创办;建立",
+          "phonetic": "faʊnd"
         },
         {
           "en": "rejection",
-          "zh": "n. 抛弃；拒绝；被抛弃的东西；盖帽",
-          "phonetic": "[rɪˈdʒekʃn]"
+          "zh": "n 抛弃;拒绝;被抛弃的东西;盖帽",
+          "phonetic": "rɪ'dʒɛkʃən"
         },
         {
           "en": "fashion",
-          "zh": "n. 时尚；时装；样式；时髦人物\nvt. 使用；改变；做成…的形状",
-          "phonetic": "[ˈfæʃ(ə)n]"
+          "zh": "n 样子, 方式; 时尚; 流行款式",
+          "phonetic": "'fæʃən"
         },
         {
           "en": "designer",
-          "zh": "n. 设计师；谋划者\nadj. 由设计师专门设计的；享有盛名的；赶时髦的",
-          "phonetic": "[dɪˈzaɪnə(r)]"
+          "zh": "n 设计师;谋划者;adj 由设计师专门设计的;享有盛名的;赶时髦的",
+          "phonetic": "dɪ'zaɪnɚ"
         },
         {
           "en": "bitterly",
-          "zh": "adv. 苦涩地，悲痛地；残酷地；怨恨地",
-          "phonetic": "[ˈbɪtəli]"
+          "zh": "adv 苦苦地;悲痛地",
+          "phonetic": "'bɪtɚli"
         },
         {
           "en": "promotion",
-          "zh": "n. 提升，[劳经] 晋升；推销，促销；促进；发扬，振兴",
-          "phonetic": "[prəˈməʊʃn]"
+          "zh": "n 促进;提升",
+          "phonetic": "prə'moʃən"
         },
         {
           "en": "bridal",
-          "zh": "adj. 新娘的；婚礼的\nn. 婚礼",
-          "phonetic": "[ˈbraɪdl]"
+          "zh": "adj 新娘的;婚礼的;n 婚礼",
+          "phonetic": "'braɪdl"
         },
         {
           "en": "label",
-          "zh": "vt. 标注；贴标签于\nn. 标签；商标；签条",
-          "phonetic": "[ˈleɪb(ə)l]"
+          "zh": "n 标签;标记,符号;vt 贴标签于; 把...称为",
+          "phonetic": "ˈlebəl"
         },
         {
           "en": "entrance",
-          "zh": "n. 入口；进入\nvt. 使出神，使入迷",
-          "phonetic": "[ˈentrəns]"
+          "zh": "n 入口,门口;进入",
+          "phonetic": "'ɛntrəns"
         },
         {
           "en": "income",
-          "zh": "n. 收入，收益；所得",
-          "phonetic": "[ˈɪnkʌm]"
-        },
+          "zh": "n 收入;收益;进款",
+          "phonetic": "'ɪnkʌm"
+        }
+      ]
+    },
+    {
+      "id": "unit-3",
+      "title": "Unit 3 Conservation",
+      "words": [
         {
           "en": "conservation",
-          "zh": "n. 保存，保持；保护",
-          "phonetic": "[ˌkɒnsəˈveɪʃ(ə)n]"
-        },
-        {
-          "en": "plastic",
-          "zh": "n. 塑料制品；整形；可塑体\nadj. 塑料的；（外科）造型的；可塑的",
-          "phonetic": "[ˈplæstɪk]"
+          "zh": "n 保存; 保护; 守恒",
+          "phonetic": ",kɑnsɚ'veʃən"
         },
         {
           "en": "destroy",
-          "zh": "vt. 破坏；消灭；毁坏",
-          "phonetic": "[dɪˈstrɔɪ]"
+          "zh": "v 破坏;消灭;打破",
+          "phonetic": "dɪ'strɔɪ"
         },
         {
           "en": "mining",
-          "zh": "n. 矿业；采矿",
-          "phonetic": "[ˈmaɪnɪŋ]"
+          "zh": "n 采矿业",
+          "phonetic": "'maɪnɪŋ"
         },
         {
           "en": "item",
-          "zh": "n. 条款，项目；一则；一件商品（或物品）\nadj. 又，同上\nv. 记下；逐条列出",
-          "phonetic": "[ˈaɪtəm]"
+          "zh": "n 条, 条款, 一条",
+          "phonetic": "'aɪtəm"
         },
         {
           "en": "recycle",
-          "zh": "n. 再生；再循环；重复利用\nvt. 使再循环；使…重新利用\nvi. 重复利用",
-          "phonetic": "[ˌriːˈsaɪkl]"
+          "zh": "v 循环,再利用",
+          "phonetic": ",ri'saɪkl"
         },
         {
           "en": "unrecyclable",
@@ -1049,22 +1015,22 @@
         },
         {
           "en": "informative",
-          "zh": "adj. 教育性的，有益的；情报的；见闻广博的",
-          "phonetic": "[ɪnˈfɔːmətɪv]"
+          "zh": "adj 教育性的,有益的;情报的;见闻广博的",
+          "phonetic": "ɪn'fɔrmətɪv"
         },
         {
           "en": "threat",
-          "zh": "n. 威胁，恐吓；凶兆",
-          "phonetic": "[θret]"
+          "zh": "n 威胁, 恐吓; 凶兆, 征兆",
+          "phonetic": "θrɛt"
         },
         {
           "en": "switch",
-          "zh": "n. 开关；转换；鞭子\nvi. 转换；抽打；换防\nvt. 转换；用鞭子等抽打",
-          "phonetic": "[swɪtʃ]"
+          "zh": "v 转换, 改变;n 开关,电闸;转换,改变",
+          "phonetic": "swɪtʃ"
         },
         {
           "en": "have a role",
-          "zh": "扮演；科学政策中发挥作用"
+          "zh": "扮演;科学政策中发挥作用"
         },
         {
           "en": "do one's part",
@@ -1072,8 +1038,8 @@
         },
         {
           "en": "rhino",
-          "zh": "n. 犀牛（等于rhinoceros）；钱；现金",
-          "phonetic": "[ˈraɪnəʊ]"
+          "zh": "n 犀牛(等于rhinoceros);钱;现金",
+          "phonetic": "'raɪno"
         },
         {
           "en": "illegally",
@@ -1082,28 +1048,28 @@
         },
         {
           "en": "hunt",
-          "zh": "n. 狩猎；搜寻\nvt. 打猎；搜索\nvi. 打猎；搜寻",
-          "phonetic": "[hʌnt]"
+          "zh": "v 打猎; 搜寻; 驱逐",
+          "phonetic": "hʌnt"
         },
         {
           "en": "horn",
-          "zh": "n. 喇叭，号角；角\nvt. 装角于",
-          "phonetic": "[hɔːn]"
+          "zh": "n. 角；号角，喇叭",
+          "phonetic": "/hɔːn/"
         },
         {
           "en": "extinct",
-          "zh": "adj. 灭绝的，绝种的；熄灭的\nvt. 使熄灭",
-          "phonetic": "[ɪkˈstɪŋkt]"
+          "zh": "adj 绝种的",
+          "phonetic": "ɪk'stɪŋkt"
         },
         {
           "en": "incredibly",
-          "zh": "adv. 难以置信地；非常地",
-          "phonetic": "[ɪnˈkredəbli]"
+          "zh": "adv 难以置信地;非常地",
+          "phonetic": "ɪn'krɛdəbli"
         },
         {
           "en": "urgent",
-          "zh": "adj. 紧急的；急迫的",
-          "phonetic": "[ˈɜːdʒənt]"
+          "zh": "adj 紧急的, 急迫的",
+          "phonetic": "'ɝdʒənt"
         },
         {
           "en": "die out",
@@ -1111,47 +1077,42 @@
         },
         {
           "en": "species",
-          "zh": "n. [生物] 物种；种类\nadj. 物种上的",
-          "phonetic": "[ˈspiːʃiːz]"
+          "zh": "n 种, 类",
+          "phonetic": "'spiʃiz"
         },
         {
           "en": "wipe",
-          "zh": "n. 擦拭；用力打\nvi. 擦；打\nvt. 擦；消除；涂上",
-          "phonetic": "[waɪp]"
+          "zh": "v 擦;消除;涂上;n 擦拭;用力打",
+          "phonetic": "waɪp"
         },
         {
           "en": "wipe out",
-          "zh": "na. 擦去；【无线】遮蔽；遮蔽地域；【信】封闭"
-        },
-        {
-          "en": "unusual",
-          "zh": "adj. 不寻常的；与众不同的；不平常的",
-          "phonetic": "[ʌnˈjuːʒuəl]"
+          "zh": "na. 擦去;【无线】遮蔽;遮蔽地域;【信】封闭"
         },
         {
           "en": "mass",
-          "zh": "n. 块，团；群众，民众；大量，众多；质量\nadj. 群众的，民众的；大规模的，集中的\nvi. 聚集起来，聚集\nvt. 使集合",
-          "phonetic": "[mæs]"
+          "zh": "adj 大量的,大规模的;v 聚集, 集中;n 众多,大量;团,块,堆;群众;质量",
+          "phonetic": "mæs"
         },
         {
           "en": "varied",
-          "zh": "v. 改变；使多样化（vary的过去式和过去分词形式）\nadj. 多变的；各式各样的；杂色的",
+          "zh": "v. 改变;使多样化(vary的过去式和过去分词形式) adj. 多变的;各式各样的;杂色的",
           "phonetic": "[ˈveərid]"
         },
         {
           "en": "asteroid",
-          "zh": "n. [天] 小行星；[无脊椎] 海盘车；小游星\nadj. 星状的",
+          "zh": "n. [天] 小行星;[无脊椎] 海盘车;小游星 adj. 星状的",
           "phonetic": "[ˈæstərɔɪd]"
         },
         {
           "en": "decrease",
-          "zh": "n. 减少，减小；减少量\nvt. 减少，减小\nvi. 减少，减小",
-          "phonetic": "[dɪˈkriːs]"
+          "zh": "v 减少;n 减少",
+          "phonetic": "dɪ'kris"
         },
         {
           "en": "blame",
-          "zh": "n. 责备；责任；过失\nvt. 责备；归咎于",
-          "phonetic": "[bleɪm]"
+          "zh": "v 指责,责怪",
+          "phonetic": "blem"
         },
         {
           "en": "be to blame",
@@ -1159,97 +1120,97 @@
         },
         {
           "en": "affect",
-          "zh": "n. 情感；引起感情的因素\nvt. 影响；感染；感动；假装\nvi. 倾向；喜欢",
-          "phonetic": "[əˈfekt]"
+          "zh": "vt 影响; 感动",
+          "phonetic": "ə'fɛkt"
         },
         {
           "en": "be at risk",
-          "zh": "处于风险之中；处在危险中；处于风险中"
+          "zh": "处于风险之中;处在危险中;处于风险中"
         },
         {
           "en": "endangered",
-          "zh": "adj. 濒临灭绝的；有生命危险的",
+          "zh": "adj. 濒临灭绝的;有生命危险的",
           "phonetic": "[ɪnˈdeɪndʒəd]"
         },
         {
           "en": "solar",
-          "zh": "n. 日光浴室\nadj. 太阳的；日光的；利用太阳光的；与太阳相关的",
-          "phonetic": "[ˈsəʊlə(r)]"
+          "zh": "adj 太阳的, 日光的; 太阳能的",
+          "phonetic": "'solɚ"
         },
         {
           "en": "hatch",
-          "zh": "n. 孵化；舱口\nvt. 孵；策划\nvi. 孵化",
-          "phonetic": "[hætʃ]"
+          "zh": "v (蛋)孵化;孵出",
+          "phonetic": "hætʃ"
         },
         {
           "en": "restore",
-          "zh": "vi. 恢复；还原\nvt. 恢复；修复；归还",
-          "phonetic": "[rɪˈstɔː(r)]"
+          "zh": "vt 恢复, 使回复; 修复, 整修; 归还, 交还",
+          "phonetic": "rɪ'stɔr"
         },
         {
           "en": "packet",
-          "zh": "n. 数据包，信息包；小包，小捆\nvt. 包装，打包",
-          "phonetic": "[ˈpækɪt]"
+          "zh": "n 小包, 小盒",
+          "phonetic": "'pækɪt"
         },
         {
           "en": "set out",
-          "zh": "n. 开始；出发；动身；准备",
+          "zh": "n. 开始;出发;动身;准备",
           "phonetic": "[set aʊt]"
         },
         {
           "en": "packaging",
-          "zh": "n. 包装；包装业，包装风格\nv. 包装（package的ing形式）",
+          "zh": "n. 包装;包装业,包装风格 v. 包装(package的ing形式)",
           "phonetic": "[ˈpækɪdʒɪŋ]"
         },
         {
           "en": "coconut",
-          "zh": "n. 椰子；椰子肉",
-          "phonetic": "[ˈkəʊkənʌt]"
+          "zh": "n 椰子;椰子肉",
+          "phonetic": "'kokənʌt"
         },
         {
           "en": "consumer",
-          "zh": "n. 消费者；用户，顾客",
-          "phonetic": "[kənˈsjuːmə(r)]"
+          "zh": "n 消费者, 用户, 消耗者",
+          "phonetic": "kən'sumɚ"
         },
         {
           "en": "wasteful",
-          "zh": "adj. 浪费的，不经济的；奢侈的",
-          "phonetic": "[ˈweɪstfl]"
+          "zh": "adj 浪费的",
+          "phonetic": "'westfl"
         },
         {
           "en": "wrap",
-          "zh": "n. 外套；围巾\nvt. 包；缠绕；隐藏；掩护\nvi. 包起来；缠绕；穿外衣",
-          "phonetic": "[ræp]"
+          "zh": "vt 裹,包,捆;n 披肩",
+          "phonetic": "ræp"
         },
         {
           "en": "shell",
-          "zh": "n. 壳，贝壳；炮弹；外形\nvt. 剥皮；炮轰\nvi. 剥落；设定命令行解释器的位置",
-          "phonetic": "[ʃel]"
+          "zh": "n 壳,贝壳;外壳,框架;炮弹;vt 剥...的壳; 炮击",
+          "phonetic": "ʃɛl"
         },
         {
           "en": "transportation",
-          "zh": "n. 运输；运输系统；运输工具；流放",
-          "phonetic": "[ˌtrænspɔːˈteɪʃn]"
+          "zh": "n 运输, 运送, 客运",
+          "phonetic": ",trænspɔr'teʃən"
         },
         {
           "en": "dirt",
-          "zh": "n. 污垢，泥土；灰尘，尘土；下流话",
-          "phonetic": "[dɜːt]"
+          "zh": "n 灰尘, 土; 污物, 污垢",
+          "phonetic": "dɝt"
         },
         {
           "en": "swallow",
-          "zh": "n. 燕子；一次吞咽的量\nvt. 忍受；吞没\nvi. 吞下；咽下",
-          "phonetic": "[ˈswɒləʊ]"
+          "zh": "n 燕子;吞,咽;vt 吞, 咽; 轻信, 轻易接受; 承受, 使不流露; 咽下口水",
+          "phonetic": "'swɑlo"
         },
         {
           "en": "realistic",
-          "zh": "adj. 现实的；现实主义的；逼真的；实在论的",
-          "phonetic": "[ˌriːəˈlɪstɪk]"
+          "zh": "adj 现实的; 实际可行的; 现实主义的; 逼真的",
+          "phonetic": ",riə'lɪstɪk"
         },
         {
           "en": "innovative",
-          "zh": "adj. 革新的，创新的；新颖的；有创新精神的",
-          "phonetic": "[ˈɪnəveɪtɪv]"
+          "zh": "adj 创新的, 革新的",
+          "phonetic": "'ɪnəvetɪv"
         },
         {
           "en": "refillable",
@@ -1258,166 +1219,166 @@
         },
         {
           "en": "aware",
-          "zh": "adj. 意识到的；知道的；有…方面知识的；懂世故的",
-          "phonetic": "[əˈweə(r)]"
+          "zh": "adj 知道的, 意识到的",
+          "phonetic": "ə'wɛr"
         },
         {
           "en": "collection",
-          "zh": "n. 采集，聚集；[税收] 征收；收藏品；募捐",
-          "phonetic": "[kəˈlekʃn]"
+          "zh": "n 搜集, 聚集, 积聚; 收集, 收取; 收藏品, 收集的东西",
+          "phonetic": "kə'lɛkʃən"
         },
         {
           "en": "bin",
-          "zh": "n. 箱子，容器；二进制\nvt. 把…放入箱中",
-          "phonetic": "[bɪn]"
-        },
-        {
-          "en": "reusable",
-          "zh": "adj. 可以再度使用的，可重复使用的",
-          "phonetic": "[ˌriːˈjuːzəbl]"
+          "zh": "n 箱子,容器;二进制;v 把...放入箱中",
+          "phonetic": "bɪn"
         },
         {
           "en": "anxious",
-          "zh": "adj. 焦虑的；担忧的；渴望的；急切的",
-          "phonetic": "[ˈæŋkʃəs]"
+          "zh": "adj 忧虑的, 令人焦急的; 渴望的",
+          "phonetic": "'æŋkʃəs"
+        },
+        {
+          "en": "reusable",
+          "zh": "adj. 可以再度使用的,可重复使用的",
+          "phonetic": "[ˌriːˈjuːzəbl]"
         },
         {
           "en": "carton",
-          "zh": "n. 纸板箱；靶心白点\nvt. 用盒包装\nvi. 制作纸箱",
-          "phonetic": "[ˈkɑːtn]"
+          "zh": "n 纸板箱;靶心白点;vt 用盒包装;vi 制作纸箱",
+          "phonetic": "'kɑrtn"
         },
         {
           "en": "cutlery",
-          "zh": "n. 餐具；刀剑制造业",
-          "phonetic": "[ˈkʌtləri]"
+          "zh": "n 餐具;刀剑制造业",
+          "phonetic": "'kʌtləri"
         },
         {
           "en": "chopsticks",
-          "zh": "n. 筷子",
-          "phonetic": "[ˈtʃɒpstɪks]"
+          "zh": "n 筷子",
+          "phonetic": "'tʃɑp,stɪks"
         },
         {
           "en": "council",
-          "zh": "n. 委员会；会议；理事会；地方议会；顾问班子",
-          "phonetic": "[ˈkaʊns(ə)l]"
+          "zh": "n 理事会, 委员会",
+          "phonetic": "'kaʊnsl"
         },
         {
           "en": "destruction",
-          "zh": "n. 破坏，毁灭；摧毁",
-          "phonetic": "[dɪˈstrʌkʃ(ə)n]"
+          "zh": "n 破坏, 毁灭, 消灭",
+          "phonetic": "dɪ'strʌkʃən"
         },
         {
           "en": "stuck",
-          "zh": "v. 刺（stick的过去式）\nadj. 被卡住的；不能动的",
+          "zh": "v. 刺(stick的过去式) adj. 被卡住的;不能动的",
           "phonetic": "[stʌk]"
         },
         {
           "en": "jam",
-          "zh": "n. 果酱；拥挤；困境；扣篮\nvt. 使堵塞；挤进，使塞满；混杂；压碎\nvi. 堵塞；轧住",
-          "phonetic": "[dʒæm]"
+          "zh": "n 果酱",
+          "phonetic": "dʒæm"
         },
         {
           "en": "traffic jam",
-          "zh": "n. 堵车；交通阻塞",
+          "zh": "n. 堵车;交通阻塞",
           "phonetic": "[ˈtræfɪk dʒæm]"
+        },
+        {
+          "en": "annoyed",
+          "zh": "v. 使烦恼;打扰(annoy的过去分词) adj. 恼怒的;烦闷的",
+          "phonetic": "[əˈnɔɪd]"
         },
         {
           "en": "stressed out",
           "zh": "v. “stress”的过去式和过去分词"
         },
         {
-          "en": "annoyed",
-          "zh": "v. 使烦恼；打扰（annoy的过去分词）\nadj. 恼怒的；烦闷的",
-          "phonetic": "[əˈnɔɪd]"
-        },
-        {
           "en": "roadworks",
-          "zh": "n. 道路施工；越野长跑训练（roadwork的复数）",
+          "zh": "n. 道路施工;越野长跑训练(roadwork的复数)",
           "phonetic": "[ˈrəʊdwɜːks]"
         },
         {
           "en": "anger",
-          "zh": "n. 怒，愤怒；忿怒\nvt. 使发怒，激怒；恼火\nvi. 发怒；恼火",
-          "phonetic": "[ˈæŋɡə(r)]"
+          "zh": "n 怒,愤怒;v 使发怒",
+          "phonetic": "'æŋɡɚ"
         },
         {
           "en": "decade",
-          "zh": "n. 十年，十年期；十",
-          "phonetic": "[ˈdekeɪd]"
+          "zh": "n 十年, 十年期",
+          "phonetic": "'dɛked"
         },
         {
           "en": "gas",
-          "zh": "n. 气体；[矿业] 瓦斯；汽油；毒气\nvt. 加油；毒（死）\nvi. 加油；放出气体；空谈",
-          "phonetic": "[ɡæs]"
+          "zh": "n 气体;煤气;汽油",
+          "phonetic": "ɡæs"
         },
         {
           "en": "cancer",
-          "zh": "[天] 巨蟹座",
-          "phonetic": "[ˈkænsə(r)]"
+          "zh": "n 癌, 癌症; 肿瘤",
+          "phonetic": "'kænsɚ"
         },
         {
           "en": "relate",
-          "zh": "vt. 叙述；使…有联系\nvi. 涉及；认同；符合；与…有某种联系",
-          "phonetic": "[rɪˈleɪt]"
+          "zh": "vi 有关, 涉及; 符合; 相处;vt 使有关联;讲述,叙述",
+          "phonetic": "rɪ'let"
         },
         {
           "en": "be related to",
-          "zh": "na. 和…有(亲戚)关系"
+          "zh": "na. 和...有(亲戚)关系"
         },
         {
           "en": "regular",
-          "zh": "n. 常客；正式队员；中坚分子\nadj. 定期的；有规律的；合格的；整齐的；普通的\nadv. 定期地；经常地",
-          "phonetic": "[ˈreɡjələ(r)]"
+          "zh": "adj 有规律的,经常的",
+          "phonetic": "'rɛgjəlɚ"
         },
         {
           "en": "suit",
-          "zh": "n. 诉讼；恳求；套装，西装；一套外衣\nvt. 适合；使适应\nvi. 合适；相称",
-          "phonetic": "[suːt]"
+          "zh": "n 起诉,诉讼;v 适合",
+          "phonetic": "sut"
         },
         {
           "en": "essay",
-          "zh": "n. 散文；试图；随笔\nvt. 尝试；对…做试验",
-          "phonetic": "[ˈeseɪ]"
+          "zh": "n 短文, 散文, 小品文",
+          "phonetic": "'ɛse"
         },
         {
           "en": "organic",
-          "zh": "adj. [有化] 有机的；组织的；器官的；根本的",
-          "phonetic": "[ɔːˈɡænɪk]"
+          "zh": "adj 有机体的, 有机物的",
+          "phonetic": "ɔr'gænɪk"
         },
         {
           "en": "involve",
-          "zh": "vt. 包含；牵涉；使陷于；潜心于",
-          "phonetic": "[ɪnˈvɒlv]"
+          "zh": "vt 使卷入, 牵涉; 包含, 含有",
+          "phonetic": "ɪn'vɑlv"
         },
         {
           "en": "institute",
-          "zh": "n. 学会，协会；学院\nvt. 开始（调查）；制定；创立；提起（诉讼）",
-          "phonetic": "[ˈɪnstɪtjuːt]"
+          "zh": "n 研究所,学院;vt 建立, 设立",
+          "phonetic": "'ɪnstɪtut"
         },
         {
           "en": "poultry",
-          "zh": "n. 家禽\n家禽肉",
-          "phonetic": "[ˈpəʊltri]"
+          "zh": "n 家禽",
+          "phonetic": "'poltri"
         },
         {
           "en": "billion",
-          "zh": "num. 十亿\nn. 十亿；大量\nadj. 十亿的",
-          "phonetic": "[ˈbɪljən]"
+          "zh": "num 十亿",
+          "phonetic": "'bɪljən"
         },
         {
           "en": "opponent",
-          "zh": "n. 对手；反对者；敌手\nadj. 对立的；敌对的",
-          "phonetic": "[əˈpəʊnənt]"
+          "zh": "n 对手, 敌手, 对抗者",
+          "phonetic": "ə'ponənt"
         },
         {
           "en": "cruel",
-          "zh": "adj. 残酷的，残忍的；使人痛苦的，让人受难的；无情的，严酷的",
-          "phonetic": "[ˈkruːəl]"
+          "zh": "adj 残忍的,残酷的",
+          "phonetic": "'kruəl"
         },
         {
           "en": "instance",
-          "zh": "n. 实例；情况；建议\nvt. 举...为例",
-          "phonetic": "[ˈɪnstəns]"
+          "zh": "n 例子, 实例, 事例",
+          "phonetic": "'ɪnstəns"
         },
         {
           "en": "for instance",
@@ -1425,90 +1386,174 @@
         },
         {
           "en": "claim",
-          "zh": "n. 要求；声称；索赔；断言；值得\nvt. 要求；声称；需要；认领\nvi. 提出要求",
-          "phonetic": "[kleɪm]"
+          "zh": "vt 声称,主张;对...提出要求,索取;以...为其成果;需要,值得;n 要求, 认领, 索赔; 声称; 断言",
+          "phonetic": "klem"
         },
         {
           "en": "chemical",
-          "zh": "n. 化学制品，化学药品\nadj. 化学的",
-          "phonetic": "[ˈkemɪkl]"
+          "zh": "adj 化学的;n 化学制品",
+          "phonetic": "'kɛmɪkl"
         },
         {
           "en": "drug",
-          "zh": "n. 药；毒品；麻醉药；滞销货\nvt. 使服麻醉药；使服毒品；掺麻醉药于\nvi. 吸毒",
-          "phonetic": "[drʌɡ]"
+          "zh": "n 药,药物,药材",
+          "phonetic": "drʌg"
         },
         {
           "en": "sum",
-          "zh": "n. 金额；总数\nvt. 总结；合计\nvi. 概括",
-          "phonetic": "[sʌm]"
+          "zh": "vi 共计;n 总数;金额;算术",
+          "phonetic": "sʌm"
         },
         {
           "en": "sum up",
-          "zh": "na. 〈口〉概括；总结",
+          "zh": "na. 〈口〉概括;总结",
           "phonetic": "[sʌm ʌp]"
         },
         {
           "en": "committee",
-          "zh": "n. 委员会",
-          "phonetic": "[kəˈmɪti]"
+          "zh": "n 委员会, 全体委员",
+          "phonetic": "kə'mɪti"
         },
         {
           "en": "temple",
-          "zh": "n. 庙宇；寺院；神殿；太阳穴",
-          "phonetic": "[ˈtemp(ə)l]"
+          "zh": "n 圣堂, 神殿, 庙宇",
+          "phonetic": "'tɛmpl"
         },
         {
           "en": "Confucius",
-          "zh": "n. 孔子（中国哲学家，教育家）",
+          "zh": "n. 孔子(中国哲学家,教育家)",
           "phonetic": "[kənˈfjuːʃəs]"
         },
         {
-          "en": "memorial",
-          "zh": "n. 纪念碑，纪念馆；纪念仪式；纪念物\nadj. 记忆的；纪念的，追悼的",
-          "phonetic": "[məˈmɔːriəl]"
-        },
-        {
           "en": "carve",
-          "zh": "vt. 雕刻；切开；开创\nvi. 切开；做雕刻工作",
-          "phonetic": "[kɑːv]"
+          "zh": "v 刻,雕刻;切开",
+          "phonetic": "kɑrv"
         },
         {
           "en": "valley",
-          "zh": "n. 山谷；流域；溪谷",
-          "phonetic": "[ˈvæli]"
+          "zh": "n 山谷;流域;溪谷",
+          "phonetic": "'væli"
         },
         {
           "en": "scenic",
-          "zh": "n. 风景胜地；风景照片\nadj. 风景优美的；舞台的；戏剧的",
-          "phonetic": "[ˈsiːnɪk]"
+          "zh": "adj 风景优美的;舞台的;戏剧的;n 风景胜地;风景照片",
+          "phonetic": "ˈsinɪk"
         },
         {
           "en": "historic",
-          "zh": "adj. 有历史意义的；历史上著名的",
-          "phonetic": "[hɪˈstɒrɪk]"
+          "zh": "adj 历史上著名的, 具有重大历史意义的",
+          "phonetic": "hɪ'stɔrɪk"
         },
         {
           "en": "thunderstorm",
-          "zh": "n. [气象] 雷暴；雷暴雨；大雷雨",
-          "phonetic": "[ˈθʌndəstɔːm]"
+          "zh": "n [气象] 雷暴;雷暴雨;大雷雨",
+          "phonetic": "'θʌndɚstɔrm"
         },
         {
           "en": "typhoon",
-          "zh": "n. [气象] 台风",
-          "phonetic": "[taɪˈfuːn]"
+          "zh": "n [气象] 台风",
+          "phonetic": "taɪ'fʊn"
         },
         {
           "en": "agricultural",
-          "zh": "adj. 农业的；农艺的",
-          "phonetic": "[ˌæɡrɪˈkʌltʃərəl]"
+          "zh": "adj 农业的;农艺的",
+          "phonetic": ",ægrɪ'kʌltʃərəl"
         },
         {
-          "en": "Atlantic",
-          "zh": "n. 大西洋\nadj. 大西洋的",
-          "phonetic": "[ətˈlæntɪk]"
+          "en": "atlantic",
+          "zh": "adj 大西洋的;n 大西洋",
+          "phonetic": "ət'læntɪk"
         }
       ]
+    }
+  ],
+  "supplementalWords": [
+    {
+      "en": "secondary",
+      "zh": "n. 副手；代理人\nadj. 第二的；中等的；次要的；中级的",
+      "phonetic": "[ˈsekənd(ə)ri]"
+    },
+    {
+      "en": "flu",
+      "zh": "n. 流感",
+      "phonetic": "[fluː]"
+    },
+    {
+      "en": "emotional",
+      "zh": "adj. 情绪的；易激动的；感动人的",
+      "phonetic": "[ɪˈməʊʃən(ə)l]"
+    },
+    {
+      "en": "flow",
+      "zh": "n. 流动；流量；涨潮，泛滥\nvt. 淹没，溢过\nvi. 流动，涌流；川流不息；飘扬",
+      "phonetic": "[fləʊ]"
+    },
+    {
+      "en": "so far",
+      "zh": "na. 就是那么些；到现在为止；到目前(此地)为止；就此范围来说"
+    },
+    {
+      "en": "determined",
+      "zh": "v. 决定；断定（determine的过去分词）\nadj. 决定了的；坚决的",
+      "phonetic": "[dɪˈtɜːmɪnd]"
+    },
+    {
+      "en": "commitment",
+      "zh": "n. 承诺，保证；委托；承担义务；献身",
+      "phonetic": "[kəˈmɪtmənt]"
+    },
+    {
+      "en": "minimum",
+      "zh": "n. 最小值；最低限度；最小化；最小量\nadj. 最小的；最低的",
+      "phonetic": "[ˈmɪnɪməm]"
+    },
+    {
+      "en": "encyclopedia",
+      "zh": "n. 百科全书（亦是encyclopaedia）",
+      "phonetic": "[ɪnˌsaɪkləˈpiːdiə]"
+    },
+    {
+      "en": "enormous",
+      "zh": "adj. 庞大的，巨大的；凶暴的，极恶的",
+      "phonetic": "[ɪˈnɔːməs]"
+    },
+    {
+      "en": "set sb. apart",
+      "zh": "na. 分开；分离；留出(充当别用)"
+    },
+    {
+      "en": "set sth. apart",
+      "zh": "na. 分开；分离；留出(充当别用)"
+    },
+    {
+      "en": "platform",
+      "zh": "n. 平台；月台，站台；坛；讲台",
+      "phonetic": "[ˈplætfɔːm]"
+    },
+    {
+      "en": "contribute",
+      "zh": "vt. 贡献，出力；投稿；捐献\nvi. 贡献，出力；投稿；捐献\n[ 过去式 contributed 过去分词 contributed 现在分词 contributing ]",
+      "phonetic": "[kənˈtrɪbjuːt]"
+    },
+    {
+      "en": "advanced",
+      "zh": "adj. 先进的；高级的；晚期的；年老的\nv. 前进；增加；上涨（advance的过去式和过去分词形式）",
+      "phonetic": "[ədˈvɑːnst]"
+    },
+    {
+      "en": "plastic",
+      "zh": "n. 塑料制品；整形；可塑体\nadj. 塑料的；（外科）造型的；可塑的",
+      "phonetic": "[ˈplæstɪk]"
+    },
+    {
+      "en": "unusual",
+      "zh": "adj. 不寻常的；与众不同的；不平常的",
+      "phonetic": "[ʌnˈjuːʒuəl]"
+    },
+    {
+      "en": "memorial",
+      "zh": "n. 纪念碑，纪念馆；纪念仪式；纪念物\nadj. 记忆的；纪念的，追悼的",
+      "phonetic": "[məˈmɔːriəl]"
     }
   ]
 }

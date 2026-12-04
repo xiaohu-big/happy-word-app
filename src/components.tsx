@@ -202,6 +202,41 @@ const exerciseLabel = (kind: ExerciseKind) =>
       ? "英文选中文"
       : "听发音选中文"
 
+function SessionNavigation({
+  onPrevious,
+  onNext,
+  previousDisabled,
+  nextDisabled,
+  nextLabel,
+}: {
+  onPrevious: () => void
+  onNext: () => void
+  previousDisabled: boolean
+  nextDisabled?: boolean
+  nextLabel: string
+}) {
+  return (
+    <nav className="session-navigation" aria-label="学习卡片导航">
+      <SecondaryButton
+        icon={ChevronLeft}
+        onClick={onPrevious}
+        disabled={previousDisabled}
+        full
+      >
+        上一个
+      </SecondaryButton>
+      <PrimaryButton
+        icon={ChevronRight}
+        onClick={onNext}
+        disabled={nextDisabled}
+        full
+      >
+        {nextLabel}
+      </PrimaryButton>
+    </nav>
+  )
+}
+
 const abilityMeta: Array<{
   key: AbilityKey
   label: string
@@ -433,13 +468,35 @@ export function HomeScreen({
   )
   const bankMeta =
     learning.bank === "all" ? manifest.all : manifest.banks[learning.bank]
+  const bankRemaining = Math.max(bankTotal - bankLearned, 0)
+  const todayLabel = new Intl.DateTimeFormat("zh-CN", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    weekday: "long",
+  }).format(new Date())
 
   return (
     <div className="screen screen--home">
       <PageHeader
         title={`${user.username}，今天背了吗？`}
-        description={`当前模块：${bankMeta.title} · 先背一轮，再默写检验`}
+        description="先背一轮，再默写检验"
       />
+
+      <section className="home-context" aria-label="今日与当前学习模块">
+        <div className="home-context__date">
+          <span>今天</span>
+          <strong>{todayLabel}</strong>
+        </div>
+        <div className="home-context__module">
+          <span>当前模块</span>
+          <strong>{bankMeta.title}</strong>
+          <p>
+            已记住 {bankLearned.toLocaleString()} 词 · 还剩{" "}
+            {bankRemaining.toLocaleString()} 词
+          </p>
+        </div>
+      </section>
 
       <section className="home-hero">
         <div className="hero-lines" aria-hidden="true" />
@@ -450,8 +507,9 @@ export function HomeScreen({
           <h1>{warmupNeeded ? "先唤醒记住的单词" : "先背一轮，再默写一遍"}</h1>
           <p className="home-hero__progress">
             <span>
-              本模块已记住 {bankLearned.toLocaleString()} /{" "}
-              {bankTotal.toLocaleString()}
+              {bankMeta.short} · 已记住 {bankLearned.toLocaleString()} /{" "}
+              {bankTotal.toLocaleString()} · 剩余{" "}
+              {bankRemaining.toLocaleString()}
             </span>
             <span>累计记住 {totalLearned.toLocaleString()} 个不同单词</span>
           </p>
@@ -590,7 +648,8 @@ export function HomeScreen({
           <span>当前选择</span>
           <strong>{bankMeta.title}</strong>
           <small>
-            本模块 {bankLearned.toLocaleString()} 词 · 累计{" "}
+            已记住 {bankLearned.toLocaleString()} 词 · 剩余{" "}
+            {bankRemaining.toLocaleString()} 词 · 累计{" "}
             {totalLearned.toLocaleString()} 词
           </small>
         </div>
@@ -644,7 +703,7 @@ export function HomeScreen({
           </span>
           <span>
             <strong>教材书架</strong>
-            <small>人教版初中经典版 + 高中 2019 · 按单元看词</small>
+            <small>人教版 + 北师大版 · 初中与高中词表</small>
           </span>
           <ChevronRight size={18} />
         </button>
@@ -918,6 +977,7 @@ export function BookshelfScreen({
           .includes(normalizedQuery),
     )
   }, [unit, unitQuery])
+  const isSupplemental = unit?.id === "supplemental"
 
   const openBook = async (entry: TextbookIndexBook) => {
     setActiveEntry(entry)
@@ -949,7 +1009,7 @@ export function BookshelfScreen({
       <div className="screen screen--bookshelf">
         <PageHeader
           title={unit.title}
-          description={`${activeEntry.shortTitle} · ${book.edition} · ${unit.words.length} 个词`}
+          description={`${book.edition} · ${activeEntry.shortTitle} · ${unit.words.length} 个词`}
           onBack={() => {
             setUnit(null)
             setUnitQuery("")
@@ -959,7 +1019,9 @@ export function BookshelfScreen({
 
         <section className="unit-vocabulary-head">
           <div>
-            <span className="eyebrow">单元词汇</span>
+            <span className="eyebrow">
+              {isSupplemental ? "整册补充" : "单元词汇"}
+            </span>
             <strong>{unit.title}</strong>
             <small>{unit.words.length} 个词条</small>
           </div>
@@ -968,8 +1030,8 @@ export function BookshelfScreen({
             <input
               value={unitQuery}
               onChange={(event) => setUnitQuery(event.target.value)}
-              placeholder="在本单元中搜索"
-              aria-label="搜索当前单元词汇"
+              placeholder={isSupplemental ? "在补充词汇中搜索" : "在本单元中搜索"}
+              aria-label={`搜索${unit.title}词汇`}
             />
           </label>
         </section>
@@ -1046,7 +1108,7 @@ export function BookshelfScreen({
                 <span className="eyebrow">{book.edition}</span>
                 <h2>{activeEntry.title}</h2>
                 <p>
-                  共 {book.units.length} 个单元，{activeEntry.words} 个词条。点开单元查看完整词汇列表。
+                  {`共 ${book.units.length} 个真实单元，${activeEntry.words} 个词条。点开单元查看完整词汇列表。`}
                 </p>
               </div>
             </section>
@@ -1085,6 +1147,40 @@ export function BookshelfScreen({
                 ))}
               </div>
             </section>
+
+            {book.supplementalWords && book.supplementalWords.length > 0 && (
+              <section className="unit-section unit-section--supplemental">
+                <div className="section-heading">
+                  <div>
+                    <span className="eyebrow">未确认归属</span>
+                    <h2>整册补充词汇</h2>
+                  </div>
+                  <BookOpen size={20} />
+                </div>
+                <div className="unit-list">
+                  <button
+                    className="unit-row"
+                    onClick={() =>
+                      setUnit({
+                        id: "supplemental",
+                        title: "整册补充词汇",
+                        words: book.supplementalWords || [],
+                      })
+                    }
+                    type="button"
+                  >
+                    <span className="unit-row__index">补</span>
+                    <span className="unit-row__copy">
+                      <strong>整册补充词汇</strong>
+                      <small>
+                        {book.supplementalWords.length} 词 · 保留无法确认单元归属的词条
+                      </small>
+                    </span>
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
+              </section>
+            )}
           </>
         )}
       </div>
@@ -1095,7 +1191,7 @@ export function BookshelfScreen({
     <div className="screen screen--bookshelf">
       <PageHeader
         title="教材书架"
-        description="安徽常用人教版教材 · 按册和单元查看词汇"
+        description="人教版 + 北师大版 · 初中与高中教材词汇"
         onBack={onBack}
         action={<Library size={22} />}
       />
@@ -1162,6 +1258,7 @@ export function BookshelfScreen({
               <TextbookCover entry={entry} />
               <span className="book-card__copy">
                 <strong>{entry.shortTitle}</strong>
+                <em>{entry.edition}</em>
                 <small>
                   {entry.words} 词 · {entry.units} 单元
                 </small>
@@ -1181,6 +1278,9 @@ export function StudyCardScreen({
   moduleTitle,
   progress,
   accent,
+  revealed,
+  onReveal,
+  onPrevious,
   onNext,
   onBack,
 }: {
@@ -1190,10 +1290,12 @@ export function StudyCardScreen({
   moduleTitle: string
   progress?: Partial<WordProgress>
   accent: PronunciationAccent
+  revealed: boolean
+  onReveal: () => void
+  onPrevious: () => void
   onNext: () => void
   onBack: () => void
 }) {
-  const [revealed, setRevealed] = useState(false)
   const isLast = index >= total - 1
 
   return (
@@ -1260,15 +1362,18 @@ export function StudyCardScreen({
         </div>
       </section>
 
-      {revealed ? (
-        <PrimaryButton icon={ArrowRight} onClick={onNext} full>
-          {isLast ? "完成背诵，开始默写" : "下一个"}
-        </PrimaryButton>
-      ) : (
-        <PrimaryButton icon={Eye} onClick={() => setRevealed(true)} full>
+      {!revealed && (
+        <PrimaryButton icon={Eye} onClick={onReveal} full>
           显示释义
         </PrimaryButton>
       )}
+      <SessionNavigation
+        onPrevious={onPrevious}
+        onNext={onNext}
+        previousDisabled={index === 0}
+        nextDisabled={!revealed}
+        nextLabel={isLast ? "开始默写" : "下一个"}
+      />
       <p className="session-tip">
         这一轮只用于熟悉单词，整轮结束后才开始默写。
       </p>
@@ -1289,7 +1394,9 @@ export function QuizScreen({
   total,
   known,
   wrong,
+  initialAnswer,
   onAnswer,
+  onPrevious,
   onAdvance,
   onBack,
   finalLabel = "完成本轮",
@@ -1306,16 +1413,25 @@ export function QuizScreen({
   total: number
   known: number
   wrong: number
+  initialAnswer?: {
+    answer: string
+    correct: boolean
+    skipped?: boolean
+  }
   onAnswer: (correct: boolean, answer: string, skipped?: boolean) => void
+  onPrevious: () => void
   onAdvance: () => void
   onBack: () => void
   finalLabel?: string
 }) {
-  const [answerText, setAnswerText] = useState("")
-  const [selectedMeaning, setSelectedMeaning] = useState("")
-  const [checked, setChecked] = useState(false)
-  const [correct, setCorrect] = useState(false)
-  const [skipped, setSkipped] = useState(false)
+  const [answerText, setAnswerText] = useState(initialAnswer?.answer || "")
+  const [selectedMeaning, setSelectedMeaning] = useState(
+    kind === "dictation" ? "" : initialAnswer?.answer || "",
+  )
+  const [checked, setChecked] = useState(Boolean(initialAnswer))
+  const [correct, setCorrect] = useState(initialAnswer?.correct || false)
+  const [skipped, setSkipped] = useState(initialAnswer?.skipped || false)
+  const [celebrate, setCelebrate] = useState(false)
   const choices = useMemo(
     () => (kind === "dictation" ? [] : getMeaningChoices(word, pool)),
     [kind, pool, word],
@@ -1351,6 +1467,7 @@ export function QuizScreen({
     setSkipped(false)
     setCorrect(result)
     setChecked(true)
+    setCelebrate(kind === "dictation" && result)
     onAnswer(result, answer)
   }
 
@@ -1359,6 +1476,7 @@ export function QuizScreen({
     setSkipped(true)
     setCorrect(false)
     setChecked(true)
+    setCelebrate(false)
     onAnswer(false, "", true)
   }
 
@@ -1533,13 +1651,16 @@ export function QuizScreen({
         )}
       </section>
 
-      {checked && !(correct && kind === "dictation") && (
-        <PrimaryButton icon={ArrowRight} onClick={onAdvance} full>
-          {isLast ? finalLabel : "下一词"}
-        </PrimaryButton>
-      )}
+      <SessionNavigation
+        onPrevious={onPrevious}
+        onNext={onAdvance}
+        previousDisabled={index === 0}
+        nextDisabled={!checked}
+        nextLabel={isLast ? finalLabel : "下一个"}
+      />
       {checked &&
         correct &&
+        celebrate &&
         kind === "dictation" &&
         createPortal(
           <div className="spelling-celebration-backdrop">

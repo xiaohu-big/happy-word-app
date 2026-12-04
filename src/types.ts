@@ -59,7 +59,9 @@ export interface TextbookBook {
   stage: TextbookStage
   edition: string
   source?: string
+  note?: string
   units: TextbookUnit[]
+  supplementalWords?: TextbookWord[]
 }
 
 export interface TextbookIndexBook {
@@ -192,11 +194,13 @@ export interface TrainingItem {
 }
 
 export interface TrainingResult {
+  itemIndex: number
   wordKey: string
   kind: ExerciseKind
   correct: boolean
   skipped: boolean
   isRetry: boolean
+  answer: string
   answeredAt: number
 }
 
@@ -210,6 +214,7 @@ export interface TrainingSession {
   results: TrainingResult[]
   retryKeys: string[]
   masteredKeys: string[]
+  viewedIndexes: number[]
   initialLearnedCount: number
   newWordTarget: number
   startedAt: number

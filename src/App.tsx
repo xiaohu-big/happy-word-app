@@ -531,6 +531,7 @@ export default function App() {
       results: [],
       retryKeys: [],
       masteredKeys: [],
+      viewedIndexes: [],
       initialLearnedCount: getUniqueLearnedCount(learning.learned),
       newWordTarget: mode === "study" ? selected.length : 0,
       startedAt: Date.now(),
@@ -551,26 +552,60 @@ export default function App() {
     startTraining("review")
   }
 
+  const revealStudyCard = () => {
+    setTraining((current) => {
+      if (
+        !current ||
+        current.mode !== "study" ||
+        current.phase !== "learn" ||
+        current.viewedIndexes.includes(current.index)
+      ) {
+        return current
+      }
+      return {
+        ...current,
+        viewedIndexes: [...current.viewedIndexes, current.index],
+      }
+    })
+  }
+
+  const previousStudyCard = () => {
+    setTraining((current) =>
+      current &&
+      current.mode === "study" &&
+      current.phase === "learn" &&
+      current.index > 0
+        ? { ...current, index: current.index - 1 }
+        : current,
+    )
+  }
+
   const advanceStudyCard = () => {
-    if (!training || training.mode !== "study" || training.phase !== "learn") {
-      return
-    }
-    if (training.index < training.items.length - 1) {
-      setTraining({ ...training, index: training.index + 1 })
-      return
-    }
-    setTraining({
-      ...training,
-      phase: "dictation",
-      index: 0,
-      correct: 0,
-      wrong: 0,
+    setTraining((current) => {
+      if (
+        !current ||
+        current.mode !== "study" ||
+        current.phase !== "learn" ||
+        !current.viewedIndexes.includes(current.index)
+      ) {
+        return current
+      }
+      if (current.index < current.items.length - 1) {
+        return { ...current, index: current.index + 1 }
+      }
+      return {
+        ...current,
+        phase: "dictation",
+        index: 0,
+        correct: 0,
+        wrong: 0,
+      }
     })
   }
 
   const answerTraining = (
     correct: boolean,
-    _answer = "",
+    answer = "",
     skipped = false,
   ) => {
     if (
@@ -665,11 +700,13 @@ export default function App() {
         results: [
           ...current.results,
           {
+            itemIndex: current.index,
             wordKey: item.wordKey,
             kind: item.kind,
             correct,
             skipped,
             isRetry: Boolean(item.isRetry),
+            answer,
             answeredAt: Date.now(),
           },
         ],
@@ -680,8 +717,21 @@ export default function App() {
     }
   }
 
+  const previousTraining = () => {
+    setTraining((current) =>
+      current && current.index > 0
+        ? { ...current, index: current.index - 1 }
+        : current,
+    )
+  }
+
   const advanceTraining = () => {
     if (!training) return
+    if (
+      !training.results.some((result) => result.itemIndex === training.index)
+    ) {
+      return
+    }
     if (training.index >= training.items.length - 1) {
       setScreen("summary")
       return
@@ -750,6 +800,7 @@ export default function App() {
       setScreen("home")
       return
     }
+    if (!warmup.answers[warmupIndex]) return
     const nextIndex = warmup.entries.findIndex(
       (_, index) => !warmup.answers[index],
     )
@@ -758,6 +809,10 @@ export default function App() {
       return
     }
     startTraining("study")
+  }
+
+  const previousWarmup = () => {
+    setWarmupIndex((current) => Math.max(0, current - 1))
   }
 
   const ensureWordBankAvailable = async (bank: BankKey) => {
@@ -950,6 +1005,9 @@ export default function App() {
     ? wordsForBank(catalog, bankFromKey(warmupEntry.wordKey))
     : []
   const trainingItem = training?.items[training.index]
+  const trainingAnswer = training?.results.find(
+    (result) => result.itemIndex === training.index,
+  )
   const trainingWord = trainingItem
     ? catalog.wordByProgressKey.get(trainingItem.wordKey)
     : null
@@ -1066,6 +1124,9 @@ export default function App() {
               moduleTitle={bankTitle}
               progress={learning.progress[trainingItem.wordKey]}
               accent={currentUser.accent}
+              revealed={training.viewedIndexes.includes(training.index)}
+              onReveal={revealStudyCard}
+              onPrevious={previousStudyCard}
               onNext={advanceStudyCard}
               onBack={() => {
                 setTraining(null)
@@ -1092,7 +1153,9 @@ export default function App() {
               total={training.items.length}
               known={training.correct}
               wrong={training.wrong}
+              initialAnswer={trainingAnswer}
               onAnswer={answerTraining}
+              onPrevious={previousTraining}
               onAdvance={advanceTraining}
               onBack={() => {
                 setTraining(null)
@@ -1125,7 +1188,9 @@ export default function App() {
             total={training.items.length}
             known={training.correct}
             wrong={training.wrong}
+            initialAnswer={trainingAnswer}
             onAnswer={answerTraining}
+            onPrevious={previousTraining}
             onAdvance={advanceTraining}
             onBack={() => {
               setTraining(null)
@@ -1152,7 +1217,9 @@ export default function App() {
               Object.values(warmup.answers).filter((answer) => !answer.correct)
                 .length
             }
+            initialAnswer={warmup.answers[warmupIndex]}
             onAnswer={answerWarmup}
+            onPrevious={previousWarmup}
             onAdvance={advanceWarmup}
             onBack={() => setScreen("home")}
             finalLabel="完成热身，开始新词"
