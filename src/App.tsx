@@ -37,6 +37,10 @@ import {
   isNewWordBatchComplete,
 } from "./learningBatch"
 import {
+  consumePronunciationPlan,
+  ensurePronunciationPlan,
+} from "./pronunciationPlan"
+import {
   createUserAccount,
   emptyDailyStat,
   hashPassword,
@@ -159,6 +163,7 @@ export default function App() {
   const [wordListBank, setWordListBank] = useState<BankKey>("gaokao")
   const [training, setTraining] = useState<TrainingSession | null>(null)
   const [warmupIndex, setWarmupIndex] = useState(0)
+  const [cacheResumeTick, setCacheResumeTick] = useState(0)
   const [toast, setToast] = useState("")
   const [earnedReward, setEarnedReward] = useState<RewardRecord | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
@@ -173,36 +178,62 @@ export default function App() {
 
   useEffect(() => {
     if (!currentUser || !catalog || navigator.onLine === false) return
-    const bankWords = wordsForBank(catalog, currentUser.learning.bank)
     const currentBatch = getLatestNewWordBatch(
       currentUser.learning,
       today,
       currentUser.learning.bank,
     )
+    const currentBatchComplete = currentBatch
+      ? isNewWordBatchComplete(currentBatch, currentUser.learning.learned)
+      : false
     const learned = new Set(currentUser.learning.learned)
     const remaining = currentBatch
       ? currentBatch.wordKeys
           .filter((key) => !learned.has(key))
           .map((key) => catalog.wordByProgressKey.get(key))
           .filter((word): word is NonNullable<typeof word> => Boolean(word))
-      : bankWords.slice(0, 20)
+      : []
+    const roundSize =
+      currentBatch?.wordKeys.length ||
+      getAdaptiveNewWordLimit(
+        countDueWords(currentUser.learning, catalog),
+      )
+    const plannedKeys = ensurePronunciationPlan(
+      currentUser.id,
+      currentUser.learning,
+      catalog,
+      today,
+      roundSize,
+      currentBatch && !currentBatchComplete ? 9 : 10,
+    )
+    const currentKeys = currentBatch
+      ? remaining
+          .map((word) => wordKey(currentUser.learning.bank, word.word))
+      : plannedKeys.slice(0, roundSize)
+    const futureKeys = currentBatch
+      ? plannedKeys
+      : plannedKeys.slice(roundSize)
     const warmup = currentUser.learning.warmups[today]
 
     const clips: PronunciationClip[] = []
-    remaining.forEach((word) => {
+    const queuedWords = new Set<string>()
+    const queueWord = (word: Word | undefined) => {
+      if (!word || queuedWords.has(word.word)) return
+      queuedWords.add(word.word)
       clips.push({ text: word.word, mode: "word" })
       if (word.example) {
         clips.push({ text: word.example, mode: "sentence" })
       }
-    })
+    }
     warmup?.entries.forEach((entry) => {
-      const word = catalog.wordByProgressKey.get(entry.wordKey)
-      if (!word) return
-      clips.push({ text: word.word, mode: "word" })
-      if (word.example) {
-        clips.push({ text: word.example, mode: "sentence" })
-      }
+      queueWord(catalog.wordByProgressKey.get(entry.wordKey))
     })
+    currentKeys
+      .filter((key) => !learned.has(key))
+      .forEach((key) => queueWord(catalog.wordByProgressKey.get(key)))
+    futureKeys
+      .filter((key) => !learned.has(key))
+      .forEach((key) => queueWord(catalog.wordByProgressKey.get(key)))
     prewarmPronunciations(
       clips,
       currentUser.accent,
@@ -212,10 +243,28 @@ export default function App() {
     catalog,
     currentUser?.accent,
     currentUser?.id,
+    currentUser?.learning.bank,
+    currentUser?.learning.newWordBatches.length,
+    currentUser?.learning.warmups[today]?.entries.length,
     currentUser?.voiceGender,
+    cacheResumeTick,
     learning?.learned.length,
     today,
   ])
+
+  useEffect(() => {
+    const resumeCaching = () => {
+      if (navigator.onLine && document.visibilityState === "visible") {
+        setCacheResumeTick((tick) => tick + 1)
+      }
+    }
+    window.addEventListener("online", resumeCaching)
+    document.addEventListener("visibilitychange", resumeCaching)
+    return () => {
+      window.removeEventListener("online", resumeCaching)
+      document.removeEventListener("visibilitychange", resumeCaching)
+    }
+  }, [])
 
   useEffect(() => {
     saveStore(store)
@@ -586,10 +635,41 @@ export default function App() {
         : null
     const batchResult =
       mode === "study" && !resumableBatch
-        ? ensureNewWordBatch(learning, catalog, today, newWordTarget)
+        ? (() => {
+            const sameDayFirstBatch = learning.newWordBatches
+              .filter(
+                (batch) =>
+                  batch.date === today && batch.bank === learning.bank,
+              )
+              .sort((left, right) => left.round - right.round)[0]
+            const roundSize =
+              sameDayFirstBatch?.wordKeys.length || newWordTarget
+            const plannedWordKeys = ensurePronunciationPlan(
+              currentUser.id,
+              learning,
+              catalog,
+              today,
+              roundSize,
+              10,
+            )
+            return ensureNewWordBatch(
+              learning,
+              catalog,
+              today,
+              newWordTarget,
+              false,
+              plannedWordKeys,
+            )
+          })()
         : null
     if (batchResult?.created && batchResult.batch) {
       persistNewWordBatch(currentUser.id, batchResult.batch)
+      consumePronunciationPlan(
+        currentUser.id,
+        currentUser.learning.bank,
+        today,
+        batchResult.batch.wordKeys,
+      )
     }
     const activeBatch: NewWordBatch | undefined =
       mode === "study" ? resumableBatch || batchResult?.batch : undefined
@@ -653,18 +733,35 @@ export default function App() {
       return
     }
     const nextTarget = latestBatch.wordKeys.length
+    const plannedWordKeys = ensurePronunciationPlan(
+      currentUser.id,
+      learning,
+      catalog,
+      today,
+      nextTarget,
+      10,
+    )
     const result = ensureNewWordBatch(
       learning,
       catalog,
       today,
       nextTarget,
       true,
+      plannedWordKeys,
     )
     if (!result.batch || result.batch.id === latestBatch.id) {
       notify("当前没有可继续加量的新词，去复习吧")
       return
     }
-    if (result.created) persistNewWordBatch(currentUser.id, result.batch)
+    if (result.created) {
+      persistNewWordBatch(currentUser.id, result.batch)
+      consumePronunciationPlan(
+        currentUser.id,
+        currentUser.learning.bank,
+        today,
+        result.batch.wordKeys,
+      )
+    }
     const selected = result.batch.wordKeys
       .filter((key) => !learning.learned.includes(key))
       .map((key) => catalog.wordByProgressKey.get(key))

@@ -71,12 +71,67 @@ const carryOverNewWordKeys = (
     .slice(0, limit)
 }
 
+export const getPlannedNewWordKeys = (
+  learning: LearningData,
+  catalog: WordCatalog,
+  date: string,
+  target: number,
+  rounds: number,
+  excludedKeys: string[] = [],
+) => {
+  if (target <= 0 || rounds <= 0) return []
+  const sameDayBatches = learning.newWordBatches.filter(
+    (batch) => batch.bank === learning.bank && batch.date === date,
+  )
+  const usedKeys = new Set(
+    sameDayBatches.flatMap((batch) => batch.wordKeys),
+  )
+  excludedKeys.forEach((key) => usedKeys.add(key))
+  const learnedWords = new Set(
+    learning.learned.map((key) => key.slice(key.indexOf(":") + 1)),
+  )
+  const availableWords = new Set(
+    wordsForBank(catalog, learning.bank).map((word) =>
+      word.word.toLocaleLowerCase("en-US"),
+    ),
+  )
+  const carryOverKeys = carryOverNewWordKeys(
+    learning,
+    catalog,
+    date,
+    learning.bank,
+    target,
+  ).filter((key) => !usedKeys.has(key))
+  const selectedKeys = [...carryOverKeys]
+  const selectedSet = new Set(selectedKeys)
+  const limit = target * rounds
+  const candidates = wordsForBank(catalog, learning.bank)
+    .map((word) => wordKey(learning.bank, word.word))
+    .filter((key) => {
+      const word = key.slice(key.indexOf(":") + 1)
+      return (
+        availableWords.has(word.toLocaleLowerCase("en-US")) &&
+        !learnedWords.has(word) &&
+        !usedKeys.has(key) &&
+        !selectedSet.has(key)
+      )
+    })
+
+  for (const key of shuffle(candidates)) {
+    if (selectedKeys.length >= limit) break
+    selectedKeys.push(key)
+    selectedSet.add(key)
+  }
+  return selectedKeys.slice(0, limit)
+}
+
 export const ensureNewWordBatch = (
   learning: LearningData,
   catalog: WordCatalog,
   date: string,
   adaptiveTarget: number,
   startNextRound = false,
+  plannedWordKeys: string[] = [],
 ) => {
   const sameDayBatches = learning.newWordBatches
     .filter((batch) => batch.bank === learning.bank && batch.date === date)
@@ -103,8 +158,21 @@ export const ensureNewWordBatch = (
     learning.bank,
     dailyTarget,
   ).filter((key) => !usedKeys.has(key))
-  const selectedKeys = [...carryOverKeys]
-  const selectedSet = new Set(selectedKeys)
+  const selectedKeys: string[] = []
+  const selectedSet = new Set<string>()
+  for (const key of [...plannedWordKeys, ...carryOverKeys]) {
+    if (selectedKeys.length >= dailyTarget) break
+    if (usedKeys.has(key) || selectedSet.has(key)) continue
+    const word = key.slice(key.indexOf(":") + 1)
+    if (
+      !key.startsWith(`${learning.bank}:`) ||
+      learnedWords.has(word)
+    ) {
+      continue
+    }
+    selectedKeys.push(key)
+    selectedSet.add(key)
+  }
 
   if (selectedKeys.length < dailyTarget) {
     const candidates = wordsForBank(catalog, learning.bank)
