@@ -1,4 +1,4 @@
-name: Deploy from Gitee
+name: Deploy GitHub Pages
 
 on:
   push:
@@ -18,32 +18,27 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Clone Gitee source
-        run: |
-          git clone --depth 1 --branch master https://gitee.com/xiaohuya1/happy-word.git app
-          git -C app rev-parse HEAD
-          git -C app log -1 --format='%H %s'
+      - name: Check out source
+        uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: app/package-lock.json
 
       - name: Build static site
-        working-directory: app
         run: |
           npm ci
           npm run check
           npm run build
         env:
           GITHUB_ACTIONS: "true"
-          VITE_BUILD_ID: gitee-${{ github.run_id }}-${{ github.run_attempt }}
+          VITE_BUILD_ID: github-${{ github.run_id }}-${{ github.run_attempt }}
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: app/dist
+          path: dist
 
   deploy:
     environment:

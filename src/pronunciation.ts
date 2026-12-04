@@ -1,109 +1,367 @@
-import type { PronunciationAccent } from "./types"
+import type {
+  PronunciationAccent,
+  PronunciationGender,
+} from "./types"
+
+export type PronunciationMode = "word" | "sentence"
+
+export interface PronunciationClip {
+  text: string
+  mode: PronunciationMode
+}
 
 let activeAudio: HTMLAudioElement | null = null
-let activeUtterance: SpeechSynthesisUtterance | null = null
 let activeCleanup: (() => void) | null = null
+let activeNeuralRequest: AbortController | null = null
 let playbackGeneration = 0
 
-const PRONUNCIATION_ENDPOINT = "https://dict.youdao.com/dictvoice"
+const NEURAL_ENDPOINT =
+  "https://innoai-edge-tts-text-to-speech.hf.space/gradio_api/call/tts_interface"
+const AUDIO_CACHE = "happy-word-neural-tts-v2"
+const AUDIO_CACHE_PREFIX = "https://happy-word.invalid/neural-tts/"
+const MAX_MEMORY_CLIPS = 100
+const MAX_CACHED_CLIPS = 480
+const PREFETCH_CONCURRENCY = 2
+const GENERATION_TIMEOUT = 15_000
+const PLAYBACK_TIMEOUT = 10_000
 
-const accentLocale = (accent: PronunciationAccent) =>
-  accent === "us" ? "en-US" : "en-GB"
-
-const accentVoicePreferences: Record<PronunciationAccent, string[]> = {
-  uk: [
-    "google uk english",
-    "microsoft libby",
-    "microsoft sonia",
-    "microsoft ryan",
-    "daniel",
-    "serena",
-    "kate",
-    "arthur",
-  ],
-  us: [
-    "google us english",
-    "microsoft aria",
-    "microsoft jenny",
-    "microsoft guy",
-    "samantha",
-    "alex",
-    "ava",
-  ],
-}
-
-const waitForVoices = async () => {
-  const synthesis = window.speechSynthesis
-  const loaded = synthesis.getVoices()
-  if (loaded.length) return loaded
-
-  return new Promise<SpeechSynthesisVoice[]>((resolve) => {
-    let finished = false
-    const finish = () => {
-      if (finished) return
-      finished = true
-      window.clearTimeout(timeout)
-      synthesis.removeEventListener("voiceschanged", finish)
-      resolve(synthesis.getVoices())
+const createSilentAudioUrl = () => {
+  const sampleRate = 8_000
+  const sampleCount = 800
+  const bytes = new Uint8Array(44 + sampleCount)
+  const view = new DataView(bytes.buffer)
+  const writeText = (offset: number, text: string) => {
+    for (let index = 0; index < text.length; index += 1) {
+      view.setUint8(offset + index, text.charCodeAt(index))
     }
-    const timeout = window.setTimeout(finish, 1_500)
-    synthesis.addEventListener("voiceschanged", finish, { once: true })
-  })
-}
-
-const chooseAccentVoice = (
-  voices: SpeechSynthesisVoice[],
-  accent: PronunciationAccent,
-) => {
-  const locale = accentLocale(accent).toLowerCase()
-  const exactMatches = voices.filter((voice) =>
-    voice.lang.replace("_", "-").toLowerCase().startsWith(locale),
-  )
-  if (!exactMatches.length) {
-    return voices.find((voice) =>
-      voice.lang.toLowerCase().startsWith("en"),
-    )
   }
 
-  const preferences = accentVoicePreferences[accent]
-  return exactMatches.sort((left, right) => {
-    const score = (voice: SpeechSynthesisVoice) => {
-      const name = `${voice.name} ${voice.voiceURI}`.toLowerCase()
-      const preferredIndex = preferences.findIndex((item) =>
-        name.includes(item),
-      )
-      return (
-        (preferredIndex >= 0 ? 100 - preferredIndex : 0) +
-        (/natural|neural|premium|enhanced/i.test(name) ? 20 : 0)
-      )
-    }
-    return score(right) - score(left)
-  })[0]
+  writeText(0, "RIFF")
+  view.setUint32(4, 36 + sampleCount, true)
+  writeText(8, "WAVEfmt ")
+  view.setUint32(16, 16, true)
+  view.setUint16(20, 1, true)
+  view.setUint16(22, 1, true)
+  view.setUint32(24, sampleRate, true)
+  view.setUint32(28, sampleRate, true)
+  view.setUint16(32, 1, true)
+  view.setUint16(34, 8, true)
+  writeText(36, "data")
+  view.setUint32(40, sampleCount, true)
+  bytes.fill(128, 44)
+  return `data:audio/wav;base64,${btoa(
+    String.fromCharCode(...bytes),
+  )}`
 }
 
-const splitSentenceForAudio = (sentence: string, maxLength = 180) => {
+const SILENT_AUDIO_URL = createSilentAudioUrl()
+
+const neuralVoices: Record<
+  PronunciationAccent,
+  Record<PronunciationGender, string>
+> = {
+  uk: {
+    female: "en-GB-SoniaNeural - en-GB (Female)",
+    male: "en-GB-RyanNeural - en-GB (Male)",
+  },
+  us: {
+    female: "en-US-AvaNeural - en-US (Female)",
+    male: "en-US-AndrewNeural - en-US (Male)",
+  },
+}
+
+interface ClipDelivery {
+  rate: number
+  pitch: number
+}
+
+interface PreparedClip extends ClipDelivery {
+  text: string
+  mode: PronunciationMode
+  voice: string
+  cacheKey: string
+  cacheRequest: string
+}
+
+interface RememberedClip {
+  url: string
+  objectUrl: boolean
+}
+
+const rememberedClips = new Map<string, RememberedClip>()
+const prefetchQueue: PreparedClip[] = []
+const prefetchKeys = new Set<string>()
+const activePrefetchKeys = new Set<string>()
+const generationRequests = new Map<string, Promise<string>>()
+let prefetchActive = 0
+let cachePromise: Promise<Cache | null> | null = null
+
+const sentenceDelivery = (sentence: string): ClipDelivery => {
   const normalized = sentence.replace(/\s+/g, " ").trim()
-  const fragments = normalized.match(/[^.!?;:]+[.!?;:]*/g) || [normalized]
-  const chunks: string[] = []
+  const isLong = normalized.split(" ").length > 24
+  const isGentle =
+    /\b(sorry|sadly|afraid|gently|quietly|unfortunately|regret|miss)\b/i.test(
+      normalized,
+    )
+  const isExcited =
+    /[!]\s*["']?$/.test(normalized) ||
+    /\b(amazing|wonderful|great|delighted|excited|finally|hurray)\b/i.test(
+      normalized,
+    )
 
-  for (const fragment of fragments) {
-    let remaining = fragment.trim()
-    while (remaining.length > maxLength) {
-      const space = remaining.lastIndexOf(" ", maxLength)
-      const comma = remaining.lastIndexOf(", ", maxLength)
-      const splitAt = comma > maxLength * 0.55 ? comma + 1 : space
-      const safeSplit = splitAt > 0 ? splitAt : maxLength
-      chunks.push(remaining.slice(0, safeSplit).trim())
-      remaining = remaining.slice(safeSplit).trim()
+  if (isExcited && !isGentle) return { rate: 3, pitch: 3 }
+  if (isGentle) return { rate: -7, pitch: -2 }
+  if (/[?]\s*["']?$/.test(normalized)) return { rate: -3, pitch: 3 }
+  if (isLong) return { rate: -6, pitch: 0 }
+  return { rate: -4, pitch: 1 }
+}
+
+const prepareClip = (
+  clip: PronunciationClip,
+  accent: PronunciationAccent,
+  gender: PronunciationGender,
+): PreparedClip => {
+  const text = clip.text.replace(/\s+/g, " ").trim()
+  const delivery =
+    clip.mode === "sentence" ? sentenceDelivery(text) : { rate: -5, pitch: 0 }
+  const voice = neuralVoices[accent][gender]
+  const cacheKey = `${voice}|${clip.mode}|${delivery.rate}|${delivery.pitch}|${text}`
+  return {
+    ...delivery,
+    text,
+    mode: clip.mode,
+    voice,
+    cacheKey,
+    cacheRequest: `${AUDIO_CACHE_PREFIX}${encodeURIComponent(cacheKey)}`,
+  }
+}
+
+const getAudioCache = () => {
+  if (!("caches" in window)) return Promise.resolve(null)
+  cachePromise ||= caches.open(AUDIO_CACHE).catch(() => null)
+  return cachePromise
+}
+
+const rememberClip = (key: string, url: string, objectUrl: boolean) => {
+  const previous = rememberedClips.get(key)
+  if (previous?.objectUrl && previous.url !== url) {
+    URL.revokeObjectURL(previous.url)
+  }
+  if (!previous && rememberedClips.size >= MAX_MEMORY_CLIPS) {
+    const oldest = rememberedClips.entries().next().value
+    if (oldest) {
+      rememberedClips.delete(oldest[0])
+      if (oldest[1].objectUrl) URL.revokeObjectURL(oldest[1].url)
     }
-    if (remaining) chunks.push(remaining)
+  }
+  rememberedClips.set(key, { url, objectUrl })
+}
+
+const trimAudioCache = async (cache: Cache) => {
+  const keys = await cache.keys()
+  const managedKeys = keys.filter((request) =>
+    request.url.startsWith(AUDIO_CACHE_PREFIX),
+  )
+  const excess = managedKeys.length - MAX_CACHED_CLIPS
+  if (excess <= 0) return
+  await Promise.all(
+    managedKeys.slice(0, excess).map((request) => cache.delete(request)),
+  )
+}
+
+const getCachedClipUrl = async (clip: PreparedClip) => {
+  const remembered = rememberedClips.get(clip.cacheKey)
+  if (remembered) return remembered.url
+
+  const cache = await getAudioCache()
+  if (!cache) return null
+  try {
+    const response = await cache.match(clip.cacheRequest)
+    if (!response) return null
+    const url = URL.createObjectURL(await response.blob())
+    rememberClip(clip.cacheKey, url, true)
+    return url
+  } catch {
+    return null
+  }
+}
+
+const generateClipUrl = async (
+  clip: PreparedClip,
+  foreground: boolean,
+) => {
+  const controller = new AbortController()
+  if (foreground) {
+    activeNeuralRequest?.abort()
+    activeNeuralRequest = controller
+  }
+  const timeout = window.setTimeout(
+    () => controller.abort(),
+    GENERATION_TIMEOUT,
+  )
+
+  try {
+    const createdResponse = await fetch(NEURAL_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        data: [clip.text, clip.voice, clip.rate, clip.pitch],
+      }),
+      signal: controller.signal,
+    })
+    if (!createdResponse.ok) {
+      throw new Error(`语音生成请求失败：${createdResponse.status}`)
+    }
+    const created = (await createdResponse.json()) as { event_id?: string }
+    if (!created.event_id) throw new Error("语音生成任务创建失败")
+
+    const eventResponse = await fetch(`${NEURAL_ENDPOINT}/${created.event_id}`, {
+      headers: { Accept: "text/event-stream" },
+      signal: controller.signal,
+    })
+    if (!eventResponse.ok) {
+      throw new Error(`语音生成失败：${eventResponse.status}`)
+    }
+    const events = await eventResponse.text()
+    let audioUrl = ""
+    for (const line of events.split(/\r?\n/)) {
+      if (!line.startsWith("data: ")) continue
+      try {
+        const payload = JSON.parse(line.slice(6)) as unknown
+        const items = Array.isArray(payload)
+          ? payload
+          : Array.isArray(
+                (payload as { output?: { data?: unknown } }).output?.data,
+              )
+            ? (payload as { output: { data: unknown[] } }).output.data
+            : []
+        const file = items.find(
+          (item): item is { url: string } =>
+            Boolean(
+              item &&
+                typeof item === "object" &&
+                typeof (item as { url?: unknown }).url === "string",
+            ),
+        )
+        if (file?.url) audioUrl = file.url
+      } catch {}
+    }
+    if (!audioUrl) throw new Error("语音服务没有返回音频")
+    return audioUrl
+  } finally {
+    window.clearTimeout(timeout)
+    if (foreground && activeNeuralRequest === controller) {
+      activeNeuralRequest = null
+    }
+  }
+}
+
+const requestGeneratedClipUrl = (
+  clip: PreparedClip,
+  foreground: boolean,
+) => {
+  const pending = generationRequests.get(clip.cacheKey)
+  if (pending) return pending
+  const request = generateClipUrl(clip, foreground).finally(() => {
+    generationRequests.delete(clip.cacheKey)
+  })
+  generationRequests.set(clip.cacheKey, request)
+  return request
+}
+
+const cacheRemoteClip = async (clip: PreparedClip, remoteUrl: string) => {
+  const cache = await getAudioCache()
+  if (!cache) return
+  try {
+    const response = await fetch(remoteUrl, { cache: "force-cache" })
+    if (!response.ok) return
+    const blob = await response.blob()
+    if (!blob.size) return
+    await cache.put(
+      clip.cacheRequest,
+      new Response(blob, {
+        headers: {
+          "Content-Type": blob.type || "audio/mpeg",
+          "Cache-Control": "public, max-age=31536000, immutable",
+        },
+      }),
+    )
+    await trimAudioCache(cache)
+    rememberClip(
+      clip.cacheKey,
+      URL.createObjectURL(blob),
+      true,
+    )
+  } catch {}
+}
+
+const runPrefetchQueue = () => {
+  while (
+    prefetchActive < PREFETCH_CONCURRENCY &&
+    prefetchQueue.length > 0
+  ) {
+    const clip = prefetchQueue.shift()
+    if (!clip) return
+    prefetchActive += 1
+    activePrefetchKeys.add(clip.cacheKey)
+    void (async () => {
+      try {
+        if (await getCachedClipUrl(clip)) return
+        const remoteUrl = await requestGeneratedClipUrl(clip, false)
+        await cacheRemoteClip(clip, remoteUrl)
+      } catch {
+        // Background preparation is best-effort and never interrupts study.
+      } finally {
+        activePrefetchKeys.delete(clip.cacheKey)
+        prefetchKeys.delete(clip.cacheKey)
+        prefetchActive -= 1
+        runPrefetchQueue()
+      }
+    })()
+  }
+}
+
+export const prewarmPronunciations = (
+  clips: PronunciationClip[],
+  accent: PronunciationAccent = "uk",
+  gender: PronunciationGender = "female",
+) => {
+  if (navigator.onLine === false) return
+  if (navigator.storage?.persist) {
+    void navigator.storage.persist().catch(() => false)
   }
 
-  return chunks.filter(Boolean)
+  for (const clip of clips) {
+    if (!clip.text.trim()) continue
+    const prepared = prepareClip(clip, accent, gender)
+    if (
+      rememberedClips.has(prepared.cacheKey) ||
+      prefetchKeys.has(prepared.cacheKey)
+    ) {
+      if (
+        prefetchKeys.has(prepared.cacheKey) &&
+        !activePrefetchKeys.has(prepared.cacheKey)
+      ) {
+        const queuedIndex = prefetchQueue.findIndex(
+          (item) => item.cacheKey === prepared.cacheKey,
+        )
+        if (queuedIndex >= 0) {
+          const [queued] = prefetchQueue.splice(queuedIndex, 1)
+          prefetchQueue.unshift(queued)
+        }
+      }
+      continue
+    }
+    prefetchKeys.add(prepared.cacheKey)
+    prefetchQueue.push(prepared)
+  }
+  runPrefetchQueue()
 }
 
 const stopActivePlayback = () => {
   playbackGeneration += 1
+  activeNeuralRequest?.abort()
+  activeNeuralRequest = null
   const cleanup = activeCleanup
   activeCleanup = null
   cleanup?.()
@@ -112,26 +370,31 @@ const stopActivePlayback = () => {
     activeAudio.currentTime = 0
     activeAudio = null
   }
-  if (activeUtterance && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel()
-    activeUtterance = null
-  }
 }
 
-const playAudio = (
-  word: string,
+const prepareAudioElement = () => {
+  const audio = new Audio(SILENT_AUDIO_URL)
+  audio.loop = true
+  audio.preload = "auto"
+  audio.volume = 1
+  audio.setAttribute("playsinline", "true")
+  audio.setAttribute("webkit-playsinline", "true")
+  activeAudio = audio
+  void audio.play().catch(() => undefined)
+  return audio
+}
+
+const playAudioUrl = (
+  audio: HTMLAudioElement,
+  url: string,
   onStarted: () => void,
-  accent: PronunciationAccent,
 ) =>
   new Promise<void>((resolve, reject) => {
-    const audioType = accent === "us" ? 2 : 1
-    const audio = new Audio(
-      `${PRONUNCIATION_ENDPOINT}?type=${audioType}&audio=${encodeURIComponent(word)}`,
-    )
     let settled = false
-    activeAudio = audio
-    audio.preload = "auto"
-    audio.volume = 1
+    audio.pause()
+    audio.loop = false
+    audio.src = url
+    audio.load()
 
     const finish = () => {
       if (settled) return
@@ -145,13 +408,16 @@ const playAudio = (
       if (settled) return
       settled = true
       window.clearTimeout(timeout)
-      if (activeAudio === audio) activeAudio = null
+      if (activeAudio === audio) {
+        audio.pause()
+        activeAudio = null
+      }
       if (activeCleanup === finish) activeCleanup = null
       reject(error instanceof Error ? error : new Error("音频播放失败"))
     }
     const timeout = window.setTimeout(
-      () => fail(new Error("音频加载超时")),
-      12_000,
+      () => fail(new Error("音频播放超时")),
+      PLAYBACK_TIMEOUT,
     )
 
     audio.addEventListener("ended", finish, { once: true })
@@ -163,108 +429,62 @@ const playAudio = (
       .catch((error) => fail(error))
   })
 
-const playSpeech = (
-  text: string,
+const playNeuralClip = async (
+  clip: PronunciationClip,
   onStarted: () => void,
   accent: PronunciationAccent,
-  mode: "word" | "sentence" = "word",
-) =>
-  new Promise<void>((resolve, reject) => {
-    if (!("speechSynthesis" in window)) {
-      reject(new Error("当前浏览器不支持语音播放"))
+  gender: PronunciationGender,
+) => {
+  stopActivePlayback()
+  const generation = playbackGeneration
+  const prepared = prepareClip(clip, accent, gender)
+  const audio = prepareAudioElement()
+  try {
+    const cachedUrl = await getCachedClipUrl(prepared)
+    if (generation !== playbackGeneration) return
+
+    if (cachedUrl) {
+      rememberClip(prepared.cacheKey, cachedUrl, cachedUrl.startsWith("blob:"))
+      await playAudioUrl(audio, cachedUrl, onStarted)
       return
     }
 
-    const generation = playbackGeneration
-    let utterance: SpeechSynthesisUtterance | null = null
-    let settled = false
-    let timeout: number | undefined
-
-    const finish = () => {
-      if (settled) return
-      settled = true
-      window.clearTimeout(timeout)
-      if (activeUtterance === utterance) activeUtterance = null
-      if (activeCleanup === finish) activeCleanup = null
-      resolve()
+    const temporaryUrl = await requestGeneratedClipUrl(prepared, true)
+    if (generation !== playbackGeneration) return
+    rememberClip(prepared.cacheKey, temporaryUrl, false)
+    const playback = playAudioUrl(audio, temporaryUrl, onStarted)
+    void cacheRemoteClip(prepared, temporaryUrl)
+    await playback
+  } catch (error) {
+    if (activeAudio === audio) {
+      audio.pause()
+      activeAudio = null
     }
-    const fail = (error?: unknown) => {
-      if (settled) return
-      settled = true
-      window.clearTimeout(timeout)
-      if (activeUtterance === utterance) activeUtterance = null
-      if (activeCleanup === finish) activeCleanup = null
-      reject(error instanceof Error ? error : new Error("语音播放失败"))
-    }
-
-    void waitForVoices()
-      .then((voices) => {
-        if (settled) return
-        if (generation !== playbackGeneration) {
-          finish()
-          return
-        }
-        const locale = accentLocale(accent)
-        const preferredVoice = chooseAccentVoice(voices, accent)
-        utterance = new SpeechSynthesisUtterance(text)
-        activeUtterance = utterance
-        utterance.lang = locale
-        utterance.voice = preferredVoice || null
-        utterance.rate = mode === "sentence" ? 0.92 : 0.82
-        utterance.pitch = 1
-        utterance.onend = finish
-        utterance.onerror = () => fail()
-        timeout = window.setTimeout(
-          () => fail(new Error("语音播放超时")),
-          Math.max(8_000, Math.min(30_000, text.length * 120)),
-        )
-        activeCleanup = finish
-        window.speechSynthesis.cancel()
-        window.speechSynthesis.resume()
-        window.speechSynthesis.speak(utterance)
-        onStarted()
-      })
-      .catch(fail)
-  })
+    throw error
+  }
+}
 
 export const playPronunciation = async (
   word: string,
   onStarted: () => void,
   accent: PronunciationAccent = "uk",
+  gender: PronunciationGender = "female",
 ) => {
-  stopActivePlayback()
-  try {
-    await playAudio(word, onStarted, accent)
-  } catch {
-    stopActivePlayback()
-    await playSpeech(word, onStarted, accent)
-  }
+  await playNeuralClip({ text: word, mode: "word" }, onStarted, accent, gender)
 }
 
 export const playSentence = async (
   sentence: string,
   onStarted: () => void,
   accent: PronunciationAccent = "uk",
+  gender: PronunciationGender = "female",
 ) => {
-  stopActivePlayback()
-  const generation = playbackGeneration
-  let started = false
-  const markStarted = () => {
-    if (started) return
-    started = true
-    onStarted()
-  }
-
-  try {
-    for (const chunk of splitSentenceForAudio(sentence)) {
-      if (generation !== playbackGeneration) return
-      await playAudio(chunk, markStarted, accent)
-    }
-  } catch {
-    if (generation !== playbackGeneration) return
-    stopActivePlayback()
-    await playSpeech(sentence, markStarted, accent, "sentence")
-  }
+  await playNeuralClip(
+    { text: sentence, mode: "sentence" },
+    onStarted,
+    accent,
+    gender,
+  )
 }
 
 export const stopPronunciation = stopActivePlayback

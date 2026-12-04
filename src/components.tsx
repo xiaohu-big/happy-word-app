@@ -54,7 +54,9 @@ import type {
   ExerciseKind,
   LearningData,
   Manifest,
+  NewWordBatch,
   PronunciationAccent,
+  PronunciationGender,
   RewardRecord,
   Screen,
   TextbookBook,
@@ -82,7 +84,9 @@ import type { LunarDateLabel } from "./lunar"
 import {
   playPronunciation,
   playSentence,
+  prewarmPronunciations,
   stopPronunciation,
+  type PronunciationClip,
 } from "./pronunciation"
 import {
   BrandMark,
@@ -105,6 +109,14 @@ const bankColors: Record<BankKey, string> = {
 const bankEntries: BankKey[] = [...bankKeys, "all"]
 const weekdays = ["一", "二", "三", "四", "五", "六", "日"]
 
+const textbookEditionOf = (entry: TextbookIndexBook) => {
+  if (entry.id.startsWith("pep-") || entry.id.startsWith("pep2019-")) {
+    return "pep"
+  }
+  if (entry.id.startsWith("bnu-")) return "bnu"
+  return "other"
+}
+
 function PronunciationButton({
   word,
   className = "speaker-button speaker-button--inline",
@@ -112,6 +124,7 @@ function PronunciationButton({
   iconSize = 20,
   mode = "word",
   accent = "uk",
+  voiceGender = "female",
 }: {
   word: string
   className?: string
@@ -119,6 +132,7 @@ function PronunciationButton({
   iconSize?: number
   mode?: "word" | "sentence"
   accent?: PronunciationAccent
+  voiceGender?: PronunciationGender
 }) {
   const [status, setStatus] = useState<"idle" | "loading" | "playing" | "error">(
     "idle",
@@ -144,7 +158,7 @@ function PronunciationButton({
       const play = mode === "sentence" ? playSentence : playPronunciation
       await play(word, () => {
         if (requestId.current === id) setStatus("playing")
-      }, accent)
+      }, accent, voiceGender)
       if (requestId.current === id) setStatus("idle")
     } catch {
       if (requestId.current !== id) return
@@ -154,14 +168,13 @@ function PronunciationButton({
   }
 
   const Icon = icon === "headphones" ? Headphones : Volume2
+  const voiceLabel = `${accent === "us" ? "美式" : "英式"}${
+    voiceGender === "male" ? "男声" : "女声"
+  }`
   const playbackLabel =
     mode === "sentence"
-      ? accent === "us"
-        ? "美式例句朗读"
-        : "英式例句朗读"
-      : accent === "us"
-        ? "美式发音"
-        : "英式发音"
+      ? `${voiceLabel}例句朗读`
+      : `${voiceLabel}发音`
   const statusLabel =
     status === "loading"
       ? `正在加载${playbackLabel}`
@@ -178,6 +191,7 @@ function PronunciationButton({
       className={`pronunciation-button pronunciation-button--${status} ${className}`}
       data-pronunciation-mode={mode}
       data-accent={accent}
+      data-voice-gender={voiceGender}
       onClick={() => void play()}
       aria-busy={status === "loading"}
       aria-label={statusLabel}
@@ -431,6 +445,9 @@ export function HomeScreen({
   bankTotal,
   dueCount,
   newWordTarget,
+  currentBatch,
+  currentBatchComplete,
+  currentBatchRemaining,
   todayNewWords,
   onStart,
   onWarmup,
@@ -449,6 +466,9 @@ export function HomeScreen({
   bankTotal: number
   dueCount: number
   newWordTarget: number
+  currentBatch?: NewWordBatch
+  currentBatchComplete: boolean
+  currentBatchRemaining: number
   todayNewWords: number
   onStart: () => void
   onWarmup: () => void
@@ -517,7 +537,13 @@ export function HomeScreen({
           </p>
           <div className="hero-actions">
             <PrimaryButton icon={BookOpen} onClick={onStart}>
-              {warmupNeeded ? "从 5 词热身开始" : "开始背诵新词"}
+              {warmupNeeded
+                ? "从 5 词热身开始"
+                : currentBatchComplete
+                  ? "再来一轮新词"
+                  : currentBatch
+                    ? "继续本轮背诵"
+                    : "开始背诵新词"}
             </PrimaryButton>
             <button
               className="text-button"
@@ -620,10 +646,15 @@ export function HomeScreen({
           <span>
             <strong>先背诵，再默写</strong>
             <small>
-              本轮 {newWordTarget} 个新词
-              {newWordTarget < DAILY_NEW_WORD_LIMIT
-                ? ` · 复习积压 ${dueCount}，已自动减量`
-                : " · 背完后统一默写"}
+              {currentBatch
+                ? currentBatchComplete
+                  ? `第 ${currentBatch.round} 轮已完成 · 本轮固定 ${currentBatch.wordKeys.length} 个 · 可继续加量`
+                  : `第 ${currentBatch.round} 轮固定 ${currentBatch.wordKeys.length} 个 · 还剩 ${currentBatchRemaining} 个`
+                : `本轮固定 ${newWordTarget} 个新词${
+                    newWordTarget < DAILY_NEW_WORD_LIMIT
+                      ? ` · 复习积压 ${dueCount}，已自动减量`
+                      : " · 背完后统一默写"
+                  }`}
             </small>
           </span>
           <ChevronRight size={19} />
@@ -745,6 +776,7 @@ export function VocabularyScreen({
   words,
   learning,
   accent,
+  voiceGender,
   onBack,
 }: {
   title: string
@@ -752,6 +784,7 @@ export function VocabularyScreen({
   words: Word[]
   learning: LearningData
   accent: PronunciationAccent
+  voiceGender: PronunciationGender
   onBack: () => void
 }) {
   const [query, setQuery] = useState("")
@@ -846,6 +879,7 @@ export function VocabularyScreen({
                     <PronunciationButton
                       word={word.word}
                       accent={accent}
+                      voiceGender={voiceGender}
                       iconSize={17}
                     />
                   </div>
@@ -925,9 +959,11 @@ function TextbookCover({
 
 export function BookshelfScreen({
   accent,
+  voiceGender,
   onBack,
 }: {
   accent: PronunciationAccent
+  voiceGender: PronunciationGender
   onBack: () => void
 }) {
   const [index, setIndex] = useState<TextbookIndex | null>(null)
@@ -973,8 +1009,10 @@ export function BookshelfScreen({
   const editionCounts = useMemo(
     () => ({
       all: stageBooks.length,
-      pep: stageBooks.filter((entry) => entry.id.startsWith("pep-")).length,
-      bnu: stageBooks.filter((entry) => entry.id.startsWith("bnu-")).length,
+      pep: stageBooks.filter((entry) => textbookEditionOf(entry) === "pep")
+        .length,
+      bnu: stageBooks.filter((entry) => textbookEditionOf(entry) === "bnu")
+        .length,
     }),
     [stageBooks],
   )
@@ -982,7 +1020,7 @@ export function BookshelfScreen({
     () =>
       edition === "all"
         ? stageBooks
-        : stageBooks.filter((entry) => entry.id.startsWith(`${edition}-`)),
+        : stageBooks.filter((entry) => textbookEditionOf(entry) === edition),
     [edition, stageBooks],
   )
   const unitWords = useMemo(() => {
@@ -1067,6 +1105,7 @@ export function BookshelfScreen({
                     <PronunciationButton
                       word={word.en}
                       accent={accent}
+                      voiceGender={voiceGender}
                       iconSize={17}
                     />
                     {word.phonetic && (
@@ -1315,9 +1354,11 @@ export function StudyCardScreen({
   word,
   index,
   total,
+  roundWords,
   moduleTitle,
   progress,
   accent,
+  voiceGender,
   revealed,
   onReveal,
   onPrevious,
@@ -1327,9 +1368,11 @@ export function StudyCardScreen({
   word: Word
   index: number
   total: number
+  roundWords: Word[]
   moduleTitle: string
   progress?: Partial<WordProgress>
   accent: PronunciationAccent
+  voiceGender: PronunciationGender
   revealed: boolean
   onReveal: () => void
   onPrevious: () => void
@@ -1337,6 +1380,27 @@ export function StudyCardScreen({
   onBack: () => void
 }) {
   const isLast = index >= total - 1
+
+  useEffect(() => {
+    const clips: PronunciationClip[] = []
+    roundWords.forEach((entry) => {
+      clips.push({ text: entry.word, mode: "word" })
+      if (entry.example) {
+        clips.push({ text: entry.example, mode: "sentence" })
+      }
+    })
+    prewarmPronunciations(clips, accent, voiceGender)
+  }, [accent, roundWords, voiceGender])
+
+  useEffect(() => {
+    const clips: PronunciationClip[] = [
+      { text: word.word, mode: "word" },
+    ]
+    if (word.example) {
+      clips.push({ text: word.example, mode: "sentence" })
+    }
+    prewarmPronunciations(clips, accent, voiceGender)
+  }, [accent, voiceGender, word])
 
   return (
     <div className="screen screen--session">
@@ -1361,7 +1425,11 @@ export function StudyCardScreen({
           <h1>{word.word}</h1>
           <div className="word-prompt__tools">
             {word.phonetic && <span className="phonetic">{word.phonetic}</span>}
-            <PronunciationButton word={word.word} accent={accent} />
+            <PronunciationButton
+              word={word.word}
+              accent={accent}
+              voiceGender={voiceGender}
+            />
           </div>
         </div>
 
@@ -1387,6 +1455,7 @@ export function StudyCardScreen({
                     word={word.example}
                     mode="sentence"
                     accent={accent}
+                    voiceGender={voiceGender}
                     className="speaker-button speaker-button--sentence"
                     iconSize={15}
                   />
@@ -1429,6 +1498,7 @@ export function QuizScreen({
   isRetry = false,
   progress,
   accent,
+  voiceGender,
   pool,
   index,
   total,
@@ -1448,6 +1518,7 @@ export function QuizScreen({
   isRetry?: boolean
   progress?: Partial<WordProgress>
   accent: PronunciationAccent
+  voiceGender: PronunciationGender
   pool: Word[]
   index: number
   total: number
@@ -1556,7 +1627,11 @@ export function QuizScreen({
             <span className="eyebrow">中文释义</span>
             <h1>{word.meaning || "暂无释义"}</h1>
             <p>{word.phonetic || "根据释义写出英文单词"}</p>
-            <PronunciationButton word={word.word} accent={accent} />
+            <PronunciationButton
+              word={word.word}
+              accent={accent}
+              voiceGender={voiceGender}
+            />
           </div>
         ) : kind === "en-to-cn" ? (
           <div className="word-prompt">
@@ -1564,7 +1639,11 @@ export function QuizScreen({
             <h1>{word.word}</h1>
             <div className="word-prompt__tools">
               {word.phonetic && <span className="phonetic">{word.phonetic}</span>}
-              <PronunciationButton word={word.word} accent={accent} />
+              <PronunciationButton
+                word={word.word}
+                accent={accent}
+                voiceGender={voiceGender}
+              />
             </div>
           </div>
         ) : (
@@ -1572,11 +1651,15 @@ export function QuizScreen({
             <PronunciationButton
               word={word.word}
               accent={accent}
+              voiceGender={voiceGender}
               className="audio-prompt__button"
               icon="headphones"
               iconSize={34}
             />
-            <strong>听英式发音，选择中文释义</strong>
+            <strong>
+              听{accent === "us" ? "美式" : "英式"}
+              {voiceGender === "male" ? "男声" : "女声"}，选择中文释义
+            </strong>
             {checked && <span>发音单词：{word.word}</span>}
           </div>
         )}
@@ -1680,6 +1763,7 @@ export function QuizScreen({
                     word={word.example}
                     mode="sentence"
                     accent={accent}
+                    voiceGender={voiceGender}
                     className="speaker-button speaker-button--sentence"
                     iconSize={15}
                   />
@@ -2446,6 +2530,7 @@ export function RecordsScreen({
 export function SettingsScreen({
   user,
   onAccentChange,
+  onVoiceGenderChange,
   onAvatarChange,
   onBack,
   onLogout,
@@ -2453,6 +2538,7 @@ export function SettingsScreen({
 }: {
   user: UserAccount
   onAccentChange: (accent: PronunciationAccent) => void
+  onVoiceGenderChange: (voiceGender: PronunciationGender) => void
   onAvatarChange: (avatar: string) => void
   onBack: () => void
   onLogout: () => void
@@ -2586,6 +2672,35 @@ export function SettingsScreen({
         </div>
         <p className="settings-note">
           当前使用{user.accent === "us" ? "美式" : "英式"}发音，单词和例句朗读都会同步切换。
+        </p>
+        <span className="settings-control-label">声音性别</span>
+        <div
+          className="accent-options accent-options--gender"
+          role="group"
+          aria-label="选择声音性别"
+        >
+          <button
+            className={user.voiceGender === "female" ? "active" : ""}
+            onClick={() => onVoiceGenderChange("female")}
+            aria-pressed={user.voiceGender === "female"}
+            type="button"
+          >
+            <strong>女声</strong>
+            <small>Female voice</small>
+          </button>
+          <button
+            className={user.voiceGender === "male" ? "active" : ""}
+            onClick={() => onVoiceGenderChange("male")}
+            aria-pressed={user.voiceGender === "male"}
+            type="button"
+          >
+            <strong>男声</strong>
+            <small>Male voice</small>
+          </button>
+        </div>
+        <p className="settings-note">
+          当前使用{user.accent === "us" ? "美式" : "英式"}
+          {user.voiceGender === "male" ? "男声" : "女声"}，单词和例句朗读会保持一致。
         </p>
       </section>
 

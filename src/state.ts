@@ -19,6 +19,7 @@ export const newLearningData = (): LearningData => ({
   bank: "gaokao",
   progress: {},
   learned: [],
+  newWordBatches: [],
   records: [],
   rewardChoices: { 7: "一顿烤肉" },
   warmups: {},
@@ -92,6 +93,7 @@ export const normalizeStoredUser = (user: UserAccount): UserAccount => ({
   updatedAt:
     user.updatedAt || user.lastLoginAt || user.createdAt || Date.now(),
   accent: user.accent === "us" ? "us" : "uk",
+  voiceGender: user.voiceGender === "male" ? "male" : "female",
   avatar:
     typeof user.avatar === "string" && user.avatar.startsWith("data:image/")
       ? user.avatar
@@ -107,6 +109,9 @@ export const normalizeStoredUser = (user: UserAccount): UserAccount => ({
       return progress
     }, {}),
     learned: user.learning?.learned || [],
+    newWordBatches: Array.isArray(user.learning?.newWordBatches)
+      ? user.learning.newWordBatches
+      : [],
     records: user.learning?.records || [],
     rewardChoices: {
       7: "一顿烤肉",
@@ -224,6 +229,7 @@ export const createUserAccount = async (
     lastLoginAt: now,
     updatedAt: now,
     accent: "uk",
+    voiceGender: "female",
     learning: newLearningData(),
   }
 }

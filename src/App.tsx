@@ -32,6 +32,11 @@ import {
 import { REWARD_MILESTONES, WORDS_PER_LEVEL } from "./config"
 import { createRewardRecord, sendRewardEmail } from "./email"
 import {
+  ensureNewWordBatch,
+  getLatestNewWordBatch,
+  isNewWordBatchComplete,
+} from "./learningBatch"
+import {
   createUserAccount,
   emptyDailyStat,
   hashPassword,
@@ -47,12 +52,15 @@ import type {
   BankKey,
   ExerciseKind,
   LearningData,
+  NewWordBatch,
   PronunciationAccent,
+  PronunciationGender,
   RewardMilestone,
   RewardRecord,
   Screen,
   TrainingSession,
   UserAccount,
+  Word,
   WordCatalog,
 } from "./types"
 import {
@@ -82,6 +90,10 @@ import {
   wordIdentityFromProgressKey,
   wordsForBank,
 } from "./words"
+import {
+  prewarmPronunciations,
+  type PronunciationClip,
+} from "./pronunciation"
 
 const navItems = [
   { id: "home" as Screen, label: "今日", icon: Home },
@@ -158,6 +170,52 @@ export default function App() {
     store.users.find((user) => user.id === store.sessionUserId) || null
   const learning = currentUser?.learning || null
   const today = todayKey()
+
+  useEffect(() => {
+    if (!currentUser || !catalog || navigator.onLine === false) return
+    const bankWords = wordsForBank(catalog, currentUser.learning.bank)
+    const currentBatch = getLatestNewWordBatch(
+      currentUser.learning,
+      today,
+      currentUser.learning.bank,
+    )
+    const learned = new Set(currentUser.learning.learned)
+    const remaining = currentBatch
+      ? currentBatch.wordKeys
+          .filter((key) => !learned.has(key))
+          .map((key) => catalog.wordByProgressKey.get(key))
+          .filter((word): word is NonNullable<typeof word> => Boolean(word))
+      : bankWords.slice(0, 20)
+    const warmup = currentUser.learning.warmups[today]
+
+    const clips: PronunciationClip[] = []
+    remaining.forEach((word) => {
+      clips.push({ text: word.word, mode: "word" })
+      if (word.example) {
+        clips.push({ text: word.example, mode: "sentence" })
+      }
+    })
+    warmup?.entries.forEach((entry) => {
+      const word = catalog.wordByProgressKey.get(entry.wordKey)
+      if (!word) return
+      clips.push({ text: word.word, mode: "word" })
+      if (word.example) {
+        clips.push({ text: word.example, mode: "sentence" })
+      }
+    })
+    prewarmPronunciations(
+      clips,
+      currentUser.accent,
+      currentUser.voiceGender,
+    )
+  }, [
+    catalog,
+    currentUser?.accent,
+    currentUser?.id,
+    currentUser?.voiceGender,
+    learning?.learned.length,
+    today,
+  ])
 
   useEffect(() => {
     saveStore(store)
@@ -281,6 +339,20 @@ export default function App() {
     )
   }
 
+  const persistNewWordBatch = (
+    userId: string,
+    batch: NewWordBatch,
+  ) => {
+    updateLearning(userId, (current) =>
+      current.newWordBatches.some((item) => item.id === batch.id)
+        ? current
+        : {
+            ...current,
+            newWordBatches: [...current.newWordBatches, batch],
+          },
+    )
+  }
+
   const changeAccent = (accent: PronunciationAccent) => {
     if (!currentUser) return
     setStore((current) =>
@@ -290,6 +362,17 @@ export default function App() {
       })),
     )
     notify(accent === "us" ? "已切换为美式发音" : "已切换为英式发音")
+  }
+
+  const changeVoiceGender = (voiceGender: PronunciationGender) => {
+    if (!currentUser) return
+    setStore((current) =>
+      updateUserInStore(current, currentUser.id, (user) => ({
+        ...user,
+        voiceGender,
+      })),
+    )
+    notify(voiceGender === "male" ? "已切换为男声" : "已切换为女声")
   }
 
   const changeAvatar = (avatar: string) => {
@@ -491,29 +574,48 @@ export default function App() {
     const pool = wordsForBank(catalog, learning.bank)
     const reviewBacklog = countDueWords(learning, catalog)
     const newWordTarget = getAdaptiveNewWordLimit(reviewBacklog)
-    const candidates =
-      mode === "study"
-        ? pool.filter(
-            (word) => !learning.learned.includes(wordKey(learning.bank, word.word)),
+    const latestBatch = getLatestNewWordBatch(
+      learning,
+      today,
+      learning.bank,
+    )
+    const resumableBatch =
+      latestBatch &&
+      !isNewWordBatchComplete(latestBatch, learning.learned)
+        ? latestBatch
+        : null
+    const batchResult =
+      mode === "study" && !resumableBatch
+        ? ensureNewWordBatch(learning, catalog, today, newWordTarget)
+        : null
+    if (batchResult?.created && batchResult.batch) {
+      persistNewWordBatch(currentUser.id, batchResult.batch)
+    }
+    const activeBatch: NewWordBatch | undefined =
+      mode === "study" ? resumableBatch || batchResult?.batch : undefined
+    const candidates = mode === "study"
+      ? (activeBatch?.wordKeys || [])
+          .filter((key) => !learning.learned.includes(key))
+          .map((key) => catalog.wordByProgressKey.get(key))
+          .filter((word): word is NonNullable<typeof word> => Boolean(word))
+      : pool.filter((word) => {
+          const key = wordKey(learning.bank, word.word)
+          return (
+            learning.learned.includes(key) && isDue(learning.progress[key])
           )
-        : pool.filter((word) => {
-            const key = wordKey(learning.bank, word.word)
-            return (
-              learning.learned.includes(key) && isDue(learning.progress[key])
-            )
-          })
+        })
     if (!candidates.length) {
       notify(
         mode === "study"
-          ? "这个词库的新词已经全部记住，去复习吧"
+          ? activeBatch
+            ? "本轮新词已完成，想加量可以开始下一轮"
+            : "这个词库的新词已经全部记住，去复习吧"
           : "现在没有到期需要复习的单词",
       )
       return
     }
-    const selected = shuffle(candidates).slice(
-      0,
-      mode === "study" ? newWordTarget : 20,
-    )
+    const selected =
+      mode === "study" ? candidates : shuffle(candidates).slice(0, 20)
     const items = selected.map((word) => ({
       wordKey: wordKey(learning.bank, word.word),
       kind:
@@ -537,6 +639,59 @@ export default function App() {
       startedAt: Date.now(),
     })
     setScreen(mode)
+  }
+
+  const startNextStudyRound = () => {
+    if (!currentUser || !catalog || !learning) return
+    const latestBatch = getLatestNewWordBatch(
+      learning,
+      today,
+      learning.bank,
+    )
+    if (!latestBatch || !isNewWordBatchComplete(latestBatch, learning.learned)) {
+      startTraining("study")
+      return
+    }
+    const nextTarget = latestBatch.wordKeys.length
+    const result = ensureNewWordBatch(
+      learning,
+      catalog,
+      today,
+      nextTarget,
+      true,
+    )
+    if (!result.batch || result.batch.id === latestBatch.id) {
+      notify("当前没有可继续加量的新词，去复习吧")
+      return
+    }
+    if (result.created) persistNewWordBatch(currentUser.id, result.batch)
+    const selected = result.batch.wordKeys
+      .filter((key) => !learning.learned.includes(key))
+      .map((key) => catalog.wordByProgressKey.get(key))
+      .filter((word): word is NonNullable<typeof word> => Boolean(word))
+    if (!selected.length) {
+      notify("当前没有可继续加量的新词，去复习吧")
+      return
+    }
+    setTraining({
+      mode: "study",
+      phase: "learn",
+      items: selected.map((word) => ({
+        wordKey: wordKey(learning.bank, word.word),
+        kind: "dictation" as const,
+      })),
+      index: 0,
+      correct: 0,
+      wrong: 0,
+      results: [],
+      retryKeys: [],
+      masteredKeys: [],
+      viewedIndexes: [],
+      initialLearnedCount: getUniqueLearnedCount(learning.learned),
+      newWordTarget: selected.length,
+      startedAt: Date.now(),
+    })
+    setScreen("study")
   }
 
   const startStudy = () => {
@@ -897,6 +1052,7 @@ export default function App() {
       bank: "gaokao",
       progress: {},
       learned: [],
+      newWordBatches: [],
       records: [],
       rewardChoices: { 7: "一顿烤肉" },
       warmups: {},
@@ -993,6 +1149,19 @@ export default function App() {
     )
   }).length
   const newWordTarget = getAdaptiveNewWordLimit(dueCount)
+  const currentNewWordBatch = getLatestNewWordBatch(
+    learning,
+    today,
+    learning.bank,
+  )
+  const currentBatchComplete = currentNewWordBatch
+    ? isNewWordBatchComplete(currentNewWordBatch, learning.learned)
+    : false
+  const currentBatchRemaining = currentNewWordBatch
+    ? currentNewWordBatch.wordKeys.filter(
+        (key) => !learnedKeys.has(key),
+      ).length
+    : newWordTarget
   const tomorrowReviews = countTomorrowReviews(learning, catalog)
   const stubbornWords = getStubbornWords(learning, catalog)
   const todayStat = learning.dailyStats[today]
@@ -1077,8 +1246,13 @@ export default function App() {
             bankTotal={bankTotal}
             dueCount={dueCount}
             newWordTarget={newWordTarget}
+            currentBatch={currentNewWordBatch}
+            currentBatchComplete={currentBatchComplete}
+            currentBatchRemaining={currentBatchRemaining}
             todayNewWords={todayStat?.newWords || 0}
-            onStart={startStudy}
+            onStart={
+              currentBatchComplete ? startNextStudyRound : startStudy
+            }
             onWarmup={() => {
               if (!startWarmup()) {
                 notify("今天还没有需要热身的旧词，先背诵新词吧")
@@ -1102,12 +1276,14 @@ export default function App() {
             words={wordsForBank(catalog, wordListBank)}
             learning={learning}
             accent={currentUser.accent}
+            voiceGender={currentUser.voiceGender}
             onBack={() => setScreen("home")}
           />
         )}
         {screen === "bookshelf" && (
           <BookshelfScreen
             accent={currentUser.accent}
+            voiceGender={currentUser.voiceGender}
             onBack={() => setScreen("home")}
           />
         )}
@@ -1121,9 +1297,13 @@ export default function App() {
               word={trainingWord}
               index={training.index}
               total={training.items.length}
+              roundWords={training.items
+                .map((item) => catalog.wordByProgressKey.get(item.wordKey))
+                .filter((word): word is Word => Boolean(word))}
               moduleTitle={bankTitle}
               progress={learning.progress[trainingItem.wordKey]}
               accent={currentUser.accent}
+              voiceGender={currentUser.voiceGender}
               revealed={training.viewedIndexes.includes(training.index)}
               onReveal={revealStudyCard}
               onPrevious={previousStudyCard}
@@ -1148,6 +1328,7 @@ export default function App() {
               isRetry={trainingItem.isRetry}
               progress={learning.progress[trainingItem.wordKey]}
               accent={currentUser.accent}
+              voiceGender={currentUser.voiceGender}
               pool={trainingPool}
               index={training.index}
               total={training.items.length}
@@ -1183,6 +1364,7 @@ export default function App() {
             isRetry={trainingItem.isRetry}
             progress={learning.progress[trainingItem.wordKey]}
             accent={currentUser.accent}
+            voiceGender={currentUser.voiceGender}
             pool={trainingPool}
             index={training.index}
             total={training.items.length}
@@ -1206,6 +1388,7 @@ export default function App() {
             word={warmupWord}
             kind={warmupEntry.kind}
             accent={currentUser.accent}
+            voiceGender={currentUser.voiceGender}
             pool={warmupPool}
             index={warmupIndex}
             total={warmup.entries.length}
@@ -1259,6 +1442,7 @@ export default function App() {
           <SettingsScreen
             user={currentUser}
             onAccentChange={changeAccent}
+            onVoiceGenderChange={changeVoiceGender}
             onAvatarChange={changeAvatar}
             onBack={() => setScreen("home")}
             onLogout={logout}

@@ -2,6 +2,7 @@ export type BankKey = "gaokao" | "cet4" | "cet6" | "tem8" | "all"
 export type ExerciseKind = "dictation" | "en-to-cn" | "audio-to-cn"
 export type AbilityKey = "recognition" | "listening" | "spelling"
 export type PronunciationAccent = "uk" | "us"
+export type PronunciationGender = "female" | "male"
 export type Screen =
   | "home"
   | "study"
@@ -139,6 +140,15 @@ export interface WarmupSession {
   completedAt?: number
 }
 
+export interface NewWordBatch {
+  id: string
+  date: string
+  bank: BankKey
+  round: number
+  wordKeys: string[]
+  createdAt: number
+}
+
 export interface DailyStat {
   newWords: number
   reviews: number
@@ -149,6 +159,7 @@ export interface LearningData {
   bank: BankKey
   progress: Record<string, WordProgress>
   learned: string[]
+  newWordBatches: NewWordBatch[]
   records: RewardRecord[]
   rewardChoices: Record<number, string>
   warmups: Record<string, WarmupSession>
@@ -167,6 +178,7 @@ export interface UserAccount {
   lastLoginAt: number
   updatedAt: number
   accent: PronunciationAccent
+  voiceGender: PronunciationGender
   avatar?: string
   learning: LearningData
 }
