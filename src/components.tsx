@@ -156,7 +156,9 @@ function PronunciationButton({
   const Icon = icon === "headphones" ? Headphones : Volume2
   const playbackLabel =
     mode === "sentence"
-      ? "例句朗读"
+      ? accent === "us"
+        ? "美式例句朗读"
+        : "英式例句朗读"
       : accent === "us"
         ? "美式发音"
         : "英式发音"
@@ -930,6 +932,7 @@ export function BookshelfScreen({
 }) {
   const [index, setIndex] = useState<TextbookIndex | null>(null)
   const [stage, setStage] = useState<TextbookStage>("junior")
+  const [edition, setEdition] = useState<"all" | "pep" | "bnu">("all")
   const [activeEntry, setActiveEntry] = useState<TextbookIndexBook | null>(null)
   const [book, setBook] = useState<TextbookBook | null>(null)
   const [unit, setUnit] = useState<TextbookUnit | null>(null)
@@ -963,9 +966,24 @@ export function BookshelfScreen({
     window.scrollTo(0, 0)
   }, [activeEntry?.id, unit?.id])
 
-  const books = useMemo(
+  const stageBooks = useMemo(
     () => (index?.books || []).filter((entry) => entry.stage === stage),
     [index, stage],
+  )
+  const editionCounts = useMemo(
+    () => ({
+      all: stageBooks.length,
+      pep: stageBooks.filter((entry) => entry.id.startsWith("pep-")).length,
+      bnu: stageBooks.filter((entry) => entry.id.startsWith("bnu-")).length,
+    }),
+    [stageBooks],
+  )
+  const books = useMemo(
+    () =>
+      edition === "all"
+        ? stageBooks
+        : stageBooks.filter((entry) => entry.id.startsWith(`${edition}-`)),
+    [edition, stageBooks],
   )
   const unitWords = useMemo(() => {
     const normalizedQuery = unitQuery.trim().toLocaleLowerCase("en-US")
@@ -1217,6 +1235,28 @@ export function BookshelfScreen({
           <BookText size={17} />
           高中
         </button>
+      </div>
+
+      <div className="bookshelf-edition-tabs" role="group" aria-label="教材版本">
+        <span>教材版本</span>
+        {(
+          [
+            ["all", "全部"],
+            ["pep", "人教版"],
+            ["bnu", "北师大版"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            className={edition === id ? "active" : ""}
+            onClick={() => setEdition(id)}
+            aria-pressed={edition === id}
+            type="button"
+          >
+            {label}
+            <b>{editionCounts[id]}</b>
+          </button>
+        ))}
       </div>
 
       {index && (

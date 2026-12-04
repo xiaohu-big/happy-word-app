@@ -2,6 +2,7 @@ const DATA_CDNS = [
   "https://cdn.jsdelivr.net/gh/xiaohu-big/happy-word-app@main/public/data",
   "https://fastly.jsdelivr.net/gh/xiaohu-big/happy-word-app@main/public/data",
 ]
+const DATA_REVISION = encodeURIComponent(__BUILD_ID__)
 const REQUEST_TIMEOUT = 8_000
 
 const isWechatBrowser = () =>
@@ -11,7 +12,10 @@ const isWechatBrowser = () =>
 export const dataSourceUrls = (file: string) => {
   const local = `${import.meta.env.BASE_URL}data/${file}`
   const cdnUrls = DATA_CDNS.map((baseUrl) => `${baseUrl}/${file}`)
-  return isWechatBrowser() ? [...cdnUrls, local] : [local, ...cdnUrls]
+  const urls = isWechatBrowser() ? [...cdnUrls, local] : [local, ...cdnUrls]
+  return urls.map(
+    (url) => `${url}${url.includes("?") ? "&" : "?"}v=${DATA_REVISION}`,
+  )
 }
 
 export const fetchDataJson = async <T>(
@@ -27,7 +31,10 @@ export const fetchDataJson = async <T>(
       REQUEST_TIMEOUT,
     )
     try {
-      const response = await fetch(url, { signal: controller.signal })
+      const response = await fetch(url, {
+        signal: controller.signal,
+        cache: "no-cache",
+      })
       if (!response.ok) {
         throw new Error(`${label}加载失败（${response.status}）`)
       }
