@@ -2219,17 +2219,20 @@ export function RewardsScreen({
   activeLevel,
   onChoice,
   onRecords,
+  onBack,
 }: {
   learning: LearningData
   activeLevel: number
   onChoice: (level: number, title: string) => void
   onRecords: () => void
+  onBack: () => void
 }) {
   return (
     <div className="screen">
       <PageHeader
         title="奖励清单"
         description={`每 ${WORDS_PER_LEVEL} 个单词升一级`}
+        onBack={onBack}
         action={
           <button
             className="icon-button"
@@ -2323,8 +2326,10 @@ export function RewardsScreen({
 
 export function CalendarScreen({
   learning,
+  onBack,
 }: {
   learning: LearningData
+  onBack: () => void
 }) {
   const today = new Date()
   const [month, setMonth] = useState(
@@ -2395,6 +2400,7 @@ export function CalendarScreen({
         description={`每天真正记住的单词数${
           todayLunar ? ` · 今天农历${todayLunar.short}` : ""
         }`}
+        onBack={onBack}
       />
       <section className="calendar-summary">
         <div>
@@ -2543,14 +2549,20 @@ function SelectedDayCard({
 
 export function RecordsScreen({
   learning,
+  onBack,
 }: {
   learning: LearningData
+  onBack: () => void
 }) {
   const records = [...learning.records].sort((a, b) => b.earnedAt - a.earnedAt)
 
   return (
     <div className="screen">
-      <PageHeader title="奖励记录" description="到达阶段后自动留档" />
+      <PageHeader
+        title="奖励记录"
+        description="到达阶段后自动留档"
+        onBack={onBack}
+      />
       <section className="record-overview">
         <div>
           <strong>{records.length}</strong>

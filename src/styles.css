@@ -123,6 +123,36 @@ p {
   gap: 7px;
 }
 
+.topbar-icon-button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  padding: 0;
+  place-items: center;
+  color: #61726a;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.topbar-icon-button:hover,
+.topbar-icon-button.active {
+  color: var(--green);
+  background: var(--green-soft);
+  border-color: #b9d4c1;
+}
+
+.topbar-icon-button:focus-visible {
+  outline: 3px solid rgba(31, 111, 78, 0.22);
+  outline-offset: 2px;
+}
+
 .cloud-status {
   display: grid;
   width: 32px;
@@ -3402,7 +3432,7 @@ p {
   bottom: 0;
   left: 0;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   width: 100%;
   max-width: 860px;
   min-height: calc(66px + env(safe-area-inset-bottom));

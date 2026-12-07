@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import {
-  BookOpen,
   CalendarDays,
   Cloud,
   CloudOff,
-  Gift,
   Home,
   Library,
   LoaderCircle,
@@ -110,11 +108,8 @@ import {
 
 const navItems = [
   { id: "home" as Screen, label: "今日", icon: Home },
-  { id: "study" as Screen, label: "学习", icon: BookOpen },
   { id: "review" as Screen, label: "复习", icon: RotateCcw },
   { id: "bookshelf" as Screen, label: "书架", icon: Library },
-  { id: "rewards" as Screen, label: "奖励", icon: Gift },
-  { id: "calendar" as Screen, label: "日历", icon: CalendarDays },
   { id: "settings" as Screen, label: "我的", icon: UserRound },
 ]
 
@@ -171,6 +166,8 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>("home")
   const [wordListBank, setWordListBank] = useState<BankKey>("gaokao")
   const [training, setTraining] = useState<TrainingSession | null>(null)
+  const [calendarReturnScreen, setCalendarReturnScreen] =
+    useState<Screen>("home")
   const [warmupIndex, setWarmupIndex] = useState(0)
   const [cacheResumeTick, setCacheResumeTick] = useState(0)
   const [toast, setToast] = useState("")
@@ -1408,12 +1405,31 @@ export default function App() {
       : cloudStatus === "error"
         ? "同步失败，点击重试"
         : "正在同步学习记录"
+  const openCalendar = () => {
+    if (screen === "calendar") {
+      setScreen(calendarReturnScreen)
+      return
+    }
+    setCalendarReturnScreen(screen)
+    setScreen("calendar")
+  }
 
   return (
     <div className="app-shell">
       <header className="topbar">
         <BrandMark />
         <div className="topbar__account">
+          <button
+            className={`topbar-icon-button ${
+              screen === "calendar" ? "active" : ""
+            }`}
+            onClick={openCalendar}
+            type="button"
+            title="学习日历"
+            aria-label="学习日历"
+          >
+            <CalendarDays size={16} />
+          </button>
           <button
             className={`cloud-status cloud-status--${cloudStatus}`}
             onClick={() => {
@@ -1674,10 +1690,21 @@ export default function App() {
             activeLevel={activeLevel}
             onChoice={chooseReward}
             onRecords={() => setScreen("records")}
+            onBack={() => setScreen("home")}
           />
         )}
-        {screen === "calendar" && <CalendarScreen learning={learning} />}
-        {screen === "records" && <RecordsScreen learning={learning} />}
+        {screen === "calendar" && (
+          <CalendarScreen
+            learning={learning}
+            onBack={() => setScreen(calendarReturnScreen)}
+          />
+        )}
+        {screen === "records" && (
+          <RecordsScreen
+            learning={learning}
+            onBack={() => setScreen("rewards")}
+          />
+        )}
         {screen === "settings" && (
           <SettingsScreen
             user={currentUser}
@@ -1695,10 +1722,20 @@ export default function App() {
         {navItems.map((item) => {
           const Icon = item.icon
           const active =
-            screen === item.id ||
-            (item.id === "study" && screen === "daily") ||
-            (item.id === "home" && screen === "wordList") ||
-            (screen === "summary" && item.id === training?.mode)
+            (item.id === "home" &&
+              (screen === "home" ||
+                screen === "wordList" ||
+                screen === "daily" ||
+                screen === "study" ||
+                screen === "rewards" ||
+                screen === "records" ||
+                screen === "calendar" ||
+                (screen === "summary" && training?.mode === "study"))) ||
+            (item.id === "review" &&
+              (screen === "review" ||
+                (screen === "summary" && training?.mode === "review"))) ||
+            (item.id === "bookshelf" && screen === "bookshelf") ||
+            (item.id === "settings" && screen === "settings")
           return (
             <button
               key={item.id}
@@ -1710,8 +1747,6 @@ export default function App() {
                 if (item.id === "home") {
                   setTraining(null)
                   setScreen("home")
-                } else if (item.id === "study") {
-                  startStudy()
                 } else if (item.id === "review") {
                   setTraining(null)
                   setScreen("review")
