@@ -105,6 +105,7 @@ import {
   prewarmPronunciations,
   type PronunciationClip,
 } from "./pronunciation"
+import { wordExampleTexts } from "./wordSenses"
 
 const navItems = [
   { id: "home" as Screen, label: "今日", icon: Home },
@@ -306,9 +307,9 @@ export default function App() {
       if (!word || queuedWords.has(word.word)) return
       queuedWords.add(word.word)
       clips.push({ text: word.word, mode: "word" })
-      if (word.example) {
-        clips.push({ text: word.example, mode: "sentence" })
-      }
+      wordExampleTexts(word).forEach((example) => {
+        clips.push({ text: example, mode: "sentence" })
+      })
     }
     warmup?.entries.forEach((entry) => {
       queueWord(catalog.wordByProgressKey.get(entry.wordKey))

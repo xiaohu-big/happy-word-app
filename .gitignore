@@ -12,4 +12,5 @@ vite.config.js
 vite.config.d.ts
 .DS_Store
 .tmp-*
+.audio-cache/
 __pycache__/

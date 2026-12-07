@@ -23,7 +23,34 @@ export interface Word {
   phonetic: string
   example?: string
   exampleCn?: string
+  senses?: WordSense[]
   level?: BankKey
+}
+
+export type WordPartOfSpeech =
+  | "n"
+  | "v"
+  | "adj"
+  | "adv"
+  | "prep"
+  | "pron"
+  | "conj"
+  | "num"
+  | "int"
+  | "abbr"
+  | "aux"
+  | "det"
+  | "art"
+  | "phr"
+  | "other"
+
+export interface WordSense {
+  pos: WordPartOfSpeech
+  definition: string
+  example?: string
+  exampleCn?: string
+  source?: "local" | "wiktionary" | "oxford"
+  sourceUrl?: string
 }
 
 export interface BankMeta {

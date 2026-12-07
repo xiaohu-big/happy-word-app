@@ -1,0 +1,66 @@
+name: Generate Static Audio Cache
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/build-static-audio-cache.mjs"
+      - ".github/workflows/cache-audio.yml"
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: static-audio-cache
+  cancel-in-progress: false
+
+jobs:
+  cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Prepare cache branch
+        run: |
+          if git ls-remote --exit-code --heads origin audio-cache >/dev/null; then
+            git fetch origin audio-cache:refs/remotes/origin/audio-cache
+            git worktree add .audio-cache origin/audio-cache
+            cd .audio-cache
+            git checkout -B audio-cache origin/audio-cache
+          else
+            git worktree add --detach .audio-cache
+            cd .audio-cache
+            git checkout --orphan audio-cache
+            git rm -rf . || true
+          fi
+
+      - name: Generate next audio batch
+        run: |
+          node scripts/build-static-audio-cache.mjs \
+            --output .audio-cache \
+            --limit 1600 \
+            --concurrency 5 \
+            --budget-minutes 42
+
+      - name: Commit cache progress
+        run: |
+          cd .audio-cache
+          git config user.name "happy-word-audio-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add README.md enabled.json state.json audio index
+          if git diff --cached --quiet; then
+            echo "No new audio files"
+            exit 0
+          fi
+          git commit -m "chore: cache pronunciation batch"
+          git push origin HEAD:audio-cache

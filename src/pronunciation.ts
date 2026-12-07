@@ -17,6 +17,13 @@ let playbackGeneration = 0
 
 const NEURAL_ENDPOINT =
   "https://innoai-edge-tts-text-to-speech.hf.space/gradio_api/call/tts_interface"
+const STATIC_CACHE_ORIGINS = [
+  "https://cdn.jsdelivr.net/gh/xiaohu-big/happy-word-app@audio-cache",
+  "https://fastly.jsdelivr.net/gh/xiaohu-big/happy-word-app@audio-cache",
+  "https://raw.githubusercontent.com/xiaohu-big/happy-word-app/audio-cache",
+]
+const STATIC_CACHE_RETRY_MS = 5 * 60_000
+const STATIC_AUDIO_TIMEOUT_MS = 5_000
 const AUDIO_CACHE = "happy-word-neural-tts-v2"
 const AUDIO_CACHE_PREFIX = "https://happy-word.invalid/neural-tts/"
 const MAX_MEMORY_CLIPS = 100
@@ -83,6 +90,65 @@ interface PreparedClip extends ClipDelivery {
   cacheRequest: string
 }
 
+const u32Hex = (value: number) =>
+  (value >>> 0).toString(16).padStart(8, "0")
+
+export const staticAudioHash = (value: string) => {
+  let first = 0x811c9dc5
+  let second = 0x9e3779b9
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index)
+    first = Math.imul(first ^ code, 0x01000193)
+    second = Math.imul(second ^ code, 0x85ebca6b)
+  }
+  return `${u32Hex(first)}${u32Hex(second)}`
+}
+
+const staticAudioUrl = (hash: string, origin: string) =>
+  `${origin}/audio/${hash.slice(0, 2)}/${hash}.mp3`
+
+const probeStaticOrigin = async (origin: string) => {
+  const response = await fetch(`${origin}/enabled.json`, {
+    cache: "no-cache",
+    signal: AbortSignal.timeout(4_000),
+  })
+  if (!response.ok) return false
+  const enabled = (await response.json()) as { version?: unknown }
+  return enabled.version === 1
+}
+
+const resolveStaticAudioOrigins = () => {
+  const now = Date.now()
+  if (
+    staticOrigins.checkedAt &&
+    now - staticOrigins.checkedAt < STATIC_CACHE_RETRY_MS
+  ) {
+    return Promise.resolve(staticOrigins.urls)
+  }
+  if (staticOrigins.pending) return staticOrigins.pending
+
+  staticOrigins.pending = Promise.all(
+    STATIC_CACHE_ORIGINS.map(async (origin) => {
+      try {
+        return (await probeStaticOrigin(origin)) ? origin : null
+      } catch {
+        return null
+      }
+    }),
+  )
+    .then((origins) => {
+      staticOrigins.urls = origins.filter(
+        (origin): origin is string => Boolean(origin),
+      )
+      staticOrigins.checkedAt = Date.now()
+      return staticOrigins.urls
+    })
+    .finally(() => {
+      staticOrigins.pending = null
+    })
+  return staticOrigins.pending
+}
+
 interface RememberedClip {
   url: string
   objectUrl: boolean
@@ -93,6 +159,15 @@ const prefetchQueue: PreparedClip[] = []
 const prefetchKeys = new Set<string>()
 const activePrefetchKeys = new Set<string>()
 const generationRequests = new Map<string, Promise<string>>()
+const staticOrigins: {
+  checkedAt: number
+  pending: Promise<string[]> | null
+  urls: string[]
+} = {
+  checkedAt: 0,
+  pending: null,
+  urls: [],
+}
 let prefetchActive = 0
 let cachePromise: Promise<Cache | null> | null = null
 
@@ -184,6 +259,42 @@ const getCachedClipUrl = async (clip: PreparedClip) => {
   } catch {
     return null
   }
+}
+
+const getStaticClipUrl = async (clip: PreparedClip) => {
+  const origins = await resolveStaticAudioOrigins()
+  if (!origins.length) return null
+  const hash = staticAudioHash(clip.cacheKey)
+  for (const origin of origins) {
+    try {
+      const response = await fetch(staticAudioUrl(hash, origin), {
+        cache: "force-cache",
+        signal: AbortSignal.timeout(STATIC_AUDIO_TIMEOUT_MS),
+      })
+      if (!response.ok) continue
+      const blob = await response.blob()
+      if (!blob.size) continue
+      const cache = await getAudioCache()
+      if (cache) {
+        await cache.put(
+          clip.cacheRequest,
+          new Response(blob, {
+            headers: {
+              "Content-Type": blob.type || "audio/mpeg",
+              "Cache-Control": "public, max-age=31536000, immutable",
+            },
+          }),
+        )
+        await trimAudioCache(cache)
+      }
+      const url = URL.createObjectURL(blob)
+      rememberClip(clip.cacheKey, url, true)
+      return url
+    } catch {
+      // Try the next static mirror before falling back to live generation.
+    }
+  }
+  return null
 }
 
 const generateClipUrl = async (
@@ -307,6 +418,7 @@ const runPrefetchQueue = () => {
     void (async () => {
       try {
         if (await getCachedClipUrl(clip)) return
+        if (await getStaticClipUrl(clip)) return
         const remoteUrl = await requestGeneratedClipUrl(clip, false)
         await cacheRemoteClip(clip, remoteUrl)
       } catch {
@@ -440,7 +552,9 @@ const playNeuralClip = async (
   const prepared = prepareClip(clip, accent, gender)
   const audio = prepareAudioElement()
   try {
-    const cachedUrl = await getCachedClipUrl(prepared)
+    const cachedUrl =
+      (await getCachedClipUrl(prepared)) ||
+      (await getStaticClipUrl(prepared))
     if (generation !== playbackGeneration) return
 
     if (cachedUrl) {

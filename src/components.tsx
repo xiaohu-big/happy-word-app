@@ -14,6 +14,7 @@ import {
   Clock3,
   Eye,
   EyeOff,
+  ExternalLink,
   Flame,
   Gift,
   Headphones,
@@ -83,6 +84,12 @@ import {
 } from "./words"
 import { lunarDateLabels } from "./lunar"
 import type { LunarDateLabel } from "./lunar"
+import {
+  oxfordDefinitionUrl,
+  parseWordSenses,
+  wordExampleTexts,
+  wordSenseLabel,
+} from "./wordSenses"
 import {
   playPronunciation,
   playSentence,
@@ -210,6 +217,80 @@ function PronunciationButton({
         {statusLabel}
       </span>
     </button>
+  )
+}
+
+function WordSenseList({
+  word,
+  accent,
+  voiceGender,
+  showExamples = true,
+  className = "",
+}: {
+  word: Word
+  accent: PronunciationAccent
+  voiceGender: PronunciationGender
+  showExamples?: boolean
+  className?: string
+}) {
+  const senses = useMemo(() => parseWordSenses(word), [word])
+
+  return (
+    <div className={`word-sense-list ${className}`.trim()}>
+      {senses.map((sense, index) => (
+        <article
+          className="word-sense"
+          key={`${sense.pos}-${sense.definition}-${index}`}
+        >
+          <div className="word-sense__heading">
+            <span className="word-sense__pos">{wordSenseLabel(sense.pos)}</span>
+            <span className="word-sense__pos-code">
+              {sense.pos.toLocaleUpperCase("en-US")}
+            </span>
+          </div>
+          <p>{sense.definition || "暂无中文释义。"}</p>
+          {showExamples && sense.example && (
+            <div className="example word-sense__example">
+              <div className="example__sentence">
+                <strong>{sense.example}</strong>
+                <PronunciationButton
+                  word={sense.example}
+                  mode="sentence"
+                  accent={accent}
+                  voiceGender={voiceGender}
+                  className="speaker-button speaker-button--sentence"
+                  iconSize={15}
+                />
+              </div>
+              {sense.exampleCn && <span>{sense.exampleCn}</span>}
+              {sense.source === "oxford" && (
+                <a
+                  className="word-sense__source"
+                  href={sense.sourceUrl || oxfordDefinitionUrl(word.word)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Oxford 例句
+                  <ExternalLink size={10} />
+                </a>
+              )}
+            </div>
+          )}
+          {showExamples && !sense.example && (
+            <small className="word-sense__missing">该词性暂无可靠例句</small>
+          )}
+        </article>
+      ))}
+      <a
+        className="word-sense-list__oxford"
+        href={oxfordDefinitionUrl(word.word)}
+        target="_blank"
+        rel="noreferrer"
+      >
+        查看牛津词典
+        <ExternalLink size={13} />
+      </a>
+    </div>
   )
 }
 
@@ -1218,7 +1299,13 @@ export function VocabularyScreen({
                   {word.phonetic && (
                     <span className="phonetic">{word.phonetic}</span>
                   )}
-                  <p>{word.meaning}</p>
+                  <WordSenseList
+                    word={word}
+                    accent={accent}
+                    voiceGender={voiceGender}
+                    showExamples={false}
+                    className="word-sense-list--compact"
+                  />
                 </div>
                 <span
                   className={`vocabulary-status ${
@@ -1717,9 +1804,9 @@ export function StudyCardScreen({
     const clips: PronunciationClip[] = []
     roundWords.forEach((entry) => {
       clips.push({ text: entry.word, mode: "word" })
-      if (entry.example) {
-        clips.push({ text: entry.example, mode: "sentence" })
-      }
+      wordExampleTexts(entry).forEach((example) =>
+        clips.push({ text: example, mode: "sentence" }),
+      )
     })
     prewarmPronunciations(clips, accent, voiceGender)
   }, [accent, roundWords, voiceGender])
@@ -1728,9 +1815,9 @@ export function StudyCardScreen({
     const clips: PronunciationClip[] = [
       { text: word.word, mode: "word" },
     ]
-    if (word.example) {
-      clips.push({ text: word.example, mode: "sentence" })
-    }
+    wordExampleTexts(word).forEach((example) =>
+      clips.push({ text: example, mode: "sentence" }),
+    )
     prewarmPronunciations(clips, accent, voiceGender)
   }, [accent, voiceGender, word])
 
@@ -1782,24 +1869,15 @@ export function StudyCardScreen({
             aria-label="单词释义，内容较多时可向下滚动"
             tabIndex={0}
           >
-            <span className="eyebrow">释义</span>
-            <p>{word.meaning || "这个词还没有中文释义。"}</p>
-            {word.example && (
-              <div className="example">
-                <div className="example__sentence">
-                  <strong>{word.example}</strong>
-                  <PronunciationButton
-                    word={word.example}
-                    mode="sentence"
-                    accent={accent}
-                    voiceGender={voiceGender}
-                    className="speaker-button speaker-button--sentence"
-                    iconSize={15}
-                  />
-                </div>
-                {word.exampleCn && <span>{word.exampleCn}</span>}
-              </div>
-            )}
+            <div className="study-card__answer-heading">
+              <span className="eyebrow">释义与例句</span>
+              <span>{parseWordSenses(word).length} 个词性</span>
+            </div>
+            <WordSenseList
+              word={word}
+              accent={accent}
+              voiceGender={voiceGender}
+            />
           </div>
         )}
         <div className="study-card__bottom">
@@ -2120,7 +2198,7 @@ export function QuizScreen({
             </strong>
             <p>
               {skipped
-                ? `正确答案：${word.word} · ${word.meaning}。${
+                ? `正确答案：${word.word}。${
                     isRetry
                       ? "复现题仍未掌握，已保留到下次复习。"
                       : "本轮末尾会再出现一次，只有拼写正确才算记住。"
@@ -2128,8 +2206,8 @@ export function QuizScreen({
                 : correct
                 ? kind === "dictation"
                   ? `拼写完成：${word.word}`
-                  : `正确释义：${word.meaning}`
-                : `正确答案：${word.word} · ${word.meaning}。${
+                  : `正确选择：${word.word}`
+                : `正确答案：${word.word}。${
                     isRetry ? "复现仍未掌握，已保留到下次复习。" : "本轮末尾会再复现一次。"
                   }`}
             </p>
@@ -2164,22 +2242,12 @@ export function QuizScreen({
                 <small>标红处是漏写、多写或写错的字母。</small>
               </div>
             )}
-            {word.example && (
-              <div className="example">
-                <div className="example__sentence">
-                  <strong>{word.example}</strong>
-                  <PronunciationButton
-                    word={word.example}
-                    mode="sentence"
-                    accent={accent}
-                    voiceGender={voiceGender}
-                    className="speaker-button speaker-button--sentence"
-                    iconSize={15}
-                  />
-                </div>
-                {word.exampleCn && <span>{word.exampleCn}</span>}
-              </div>
-            )}
+            <WordSenseList
+              word={word}
+              accent={accent}
+              voiceGender={voiceGender}
+              className="word-sense-list--feedback"
+            />
           </div>
         )}
       </section>
@@ -2645,25 +2713,12 @@ export function ReviewScreen({
                 voiceGender={voiceGender}
               />
             </div>
-            <p>{previewEntry.word.meaning}</p>
-            {previewEntry.word.example && (
-              <div className="example">
-                <div className="example__sentence">
-                  <strong>{previewEntry.word.example}</strong>
-                  <PronunciationButton
-                    word={previewEntry.word.example}
-                    mode="sentence"
-                    accent={accent}
-                    voiceGender={voiceGender}
-                    className="speaker-button speaker-button--sentence"
-                    iconSize={15}
-                  />
-                </div>
-                {previewEntry.word.exampleCn && (
-                  <span>{previewEntry.word.exampleCn}</span>
-                )}
-              </div>
-            )}
+            <WordSenseList
+              word={previewEntry.word}
+              accent={accent}
+              voiceGender={voiceGender}
+              className="word-sense-list--preview"
+            />
             <div className="review-word-preview__time">
               <Clock3 size={15} />
               {overdueLabel(previewEntry.progress.dueAt)}
