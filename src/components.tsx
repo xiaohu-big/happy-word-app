@@ -437,6 +437,249 @@ export function AuthScreen({
   )
 }
 
+function HomeParticleField() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const context = canvas?.getContext("2d")
+    if (!canvas || !context) return
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches
+    const pointer = { x: -200, y: -200, active: false }
+    let width = 0
+    let height = 0
+    let frame = 0
+    let particles: Array<{
+      x: number
+      y: number
+      vx: number
+      vy: number
+      radius: number
+      alpha: number
+      tone: number
+      phase: number
+    }> = []
+
+    const createParticle = () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx: (Math.random() - 0.5) * 0.16,
+      vy: (Math.random() - 0.5) * 0.14,
+      radius: 0.7 + Math.random() * 1.8,
+      alpha: 0.2 + Math.random() * 0.55,
+      tone: Math.floor(Math.random() * 3),
+      phase: Math.random() * Math.PI * 2,
+    })
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect()
+      width = rect.width
+      height = rect.height
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.max(1, Math.round(width * dpr))
+      canvas.height = Math.max(1, Math.round(height * dpr))
+      context.setTransform(dpr, 0, 0, dpr, 0, 0)
+      const count = width < 360 ? 16 : width < 620 ? 22 : 32
+      particles = Array.from({ length: count }, createParticle)
+    }
+
+    const trackPointer = (event: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect()
+      pointer.x = event.clientX - rect.left
+      pointer.y = event.clientY - rect.top
+      pointer.active =
+        pointer.x >= 0 &&
+        pointer.x <= rect.width &&
+        pointer.y >= 0 &&
+        pointer.y <= rect.height
+    }
+
+    const clearPointer = () => {
+      pointer.active = false
+    }
+
+    const colors = [
+      "239, 191, 76",
+      "255, 251, 234",
+      "217, 101, 75",
+    ]
+
+    const draw = () => {
+      context.clearRect(0, 0, width, height)
+      const now = performance.now()
+
+      for (const particle of particles) {
+        if (!reduceMotion) {
+          particle.x += particle.vx
+          particle.y += particle.vy
+          particle.vx += Math.sin(now / 2200 + particle.phase) * 0.0015
+          particle.vy += Math.cos(now / 2600 + particle.phase) * 0.0012
+
+          if (pointer.active) {
+            const dx = particle.x - pointer.x
+            const dy = particle.y - pointer.y
+            const distance = Math.hypot(dx, dy)
+            if (distance > 0 && distance < 96) {
+              const force = (1 - distance / 96) * 0.06
+              particle.vx += (dx / distance) * force
+              particle.vy += (dy / distance) * force
+            }
+          }
+
+          particle.vx *= 0.995
+          particle.vy *= 0.995
+          if (particle.x < -12) particle.x = width + 12
+          if (particle.x > width + 12) particle.x = -12
+          if (particle.y < -12) particle.y = height + 12
+          if (particle.y > height + 12) particle.y = -12
+        }
+
+        context.beginPath()
+        context.fillStyle = `rgba(${colors[particle.tone]}, ${particle.alpha})`
+        context.arc(
+          particle.x,
+          particle.y,
+          particle.radius,
+          0,
+          Math.PI * 2,
+        )
+        context.fill()
+      }
+
+      if (pointer.active) {
+        context.beginPath()
+        context.strokeStyle = "rgba(255, 231, 164, 0.18)"
+        context.lineWidth = 0.8
+        for (const particle of particles) {
+          const distance = Math.hypot(
+            particle.x - pointer.x,
+            particle.y - pointer.y,
+          )
+          if (distance < 92) {
+            context.moveTo(particle.x, particle.y)
+            context.lineTo(pointer.x, pointer.y)
+          }
+        }
+        context.stroke()
+      }
+
+      if (!reduceMotion) frame = window.requestAnimationFrame(draw)
+    }
+
+    const resizeObserver =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(resize)
+    resizeObserver?.observe(canvas)
+    window.addEventListener("resize", resize)
+    window.addEventListener("pointermove", trackPointer, { passive: true })
+    window.addEventListener("pointerdown", trackPointer, { passive: true })
+    window.addEventListener("blur", clearPointer)
+    resize()
+    draw()
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+      resizeObserver?.disconnect()
+      window.removeEventListener("resize", resize)
+      window.removeEventListener("pointermove", trackPointer)
+      window.removeEventListener("pointerdown", trackPointer)
+      window.removeEventListener("blur", clearPointer)
+    }
+  }, [])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="home-particle-field"
+      aria-hidden="true"
+    />
+  )
+}
+
+function useHomeHeroMotion() {
+  const heroRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const hero = heroRef.current
+    if (!hero) return
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches
+    let frame = 0
+    let pendingEvent: PointerEvent | null = null
+    let pressTimer = 0
+
+    const applyMotion = () => {
+      frame = 0
+      const event = pendingEvent
+      if (!event) return
+      const rect = hero.getBoundingClientRect()
+      const x = Math.max(0, Math.min(rect.width, event.clientX - rect.left))
+      const y = Math.max(0, Math.min(rect.height, event.clientY - rect.top))
+      hero.style.setProperty("--light-x", `${(x / rect.width) * 100}%`)
+      hero.style.setProperty("--light-y", `${(y / rect.height) * 100}%`)
+
+      if (!reduceMotion && event.pointerType !== "touch") {
+        hero.style.setProperty(
+          "--tilt-x",
+          `${(0.5 - y / rect.height) * 4.2}deg`,
+        )
+        hero.style.setProperty(
+          "--tilt-y",
+          `${(x / rect.width - 0.5) * 5.4}deg`,
+        )
+      }
+    }
+
+    const onPointerMove = (event: PointerEvent) => {
+      pendingEvent = event
+      if (!frame) frame = window.requestAnimationFrame(applyMotion)
+    }
+
+    const resetMotion = () => {
+      hero.style.setProperty("--tilt-x", "0deg")
+      hero.style.setProperty("--tilt-y", "0deg")
+      hero.style.setProperty("--light-x", "50%")
+      hero.style.setProperty("--light-y", "40%")
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
+      applyMotionFromPoint(event)
+      window.clearTimeout(pressTimer)
+      hero.classList.remove("is-pressed")
+      void hero.offsetWidth
+      hero.classList.add("is-pressed")
+      pressTimer = window.setTimeout(
+        () => hero.classList.remove("is-pressed"),
+        520,
+      )
+    }
+
+    const applyMotionFromPoint = (event: PointerEvent) => {
+      pendingEvent = event
+      if (!frame) frame = window.requestAnimationFrame(applyMotion)
+    }
+
+    hero.addEventListener("pointermove", onPointerMove, { passive: true })
+    hero.addEventListener("pointerdown", onPointerDown, { passive: true })
+    hero.addEventListener("pointerleave", resetMotion)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.clearTimeout(pressTimer)
+      hero.removeEventListener("pointermove", onPointerMove)
+      hero.removeEventListener("pointerdown", onPointerDown)
+      hero.removeEventListener("pointerleave", resetMotion)
+    }
+  }, [])
+
+  return heroRef
+}
+
 export function HomeScreen({
   user,
   learning,
@@ -481,7 +724,6 @@ export function HomeScreen({
   onOpenBookshelf: () => void
 }) {
   const today = todayKey()
-  const todayStat = learning.dailyStats[today]
   const warmup = learning.warmups[today]
   const warmupAnswered = Object.keys(warmup?.answers || {}).length
   const warmupNeeded = totalLearned > 0 && !warmup?.completedAt
@@ -499,102 +741,173 @@ export function HomeScreen({
     day: "numeric",
     weekday: "long",
   }).format(new Date())
+  const hour = new Date().getHours()
+  const greeting =
+    hour < 11
+      ? "早上好"
+      : hour < 14
+        ? "中午好"
+        : hour < 18
+          ? "下午好"
+          : "晚上好"
+  const taskTotal = currentBatch?.wordKeys.length || newWordTarget
+  const taskCompleted = currentBatch
+    ? Math.max(taskTotal - currentBatchRemaining, 0)
+    : 0
+  const taskProgress = currentBatchComplete
+    ? 100
+    : Math.round((taskCompleted / Math.max(taskTotal, 1)) * 100)
+  const wordsToNextReward = nextReward
+    ? Math.max(nextReward.level * WORDS_PER_LEVEL - totalLearned, 0)
+    : 0
+  const heroRef = useHomeHeroMotion()
 
   return (
     <div className="screen screen--home">
-      <PageHeader
-        title={`${user.username}，今天背了吗？`}
-        description="先背一轮，再默写检验"
-      />
+      <header className="home-welcome">
+        <div className="home-welcome__meta">
+          <span className="home-welcome__date">
+            <CalendarDays size={14} />
+            {todayLabel}
+          </span>
+          <span className="home-welcome__level">LV.{activeLevel}</span>
+        </div>
+        <h1>
+          {greeting}，{user.username}
+        </h1>
+        <p>
+          {warmupNeeded
+            ? "先花一分钟唤醒旧词，再开始今天的新词。"
+            : "今天也按自己的节奏，记住几个算几个。"}
+        </p>
+      </header>
 
       <section className="home-context" aria-label="今日与当前学习模块">
-        <div className="home-context__date">
-          <span>今天</span>
-          <strong>{todayLabel}</strong>
-        </div>
         <div className="home-context__module">
-          <span>当前模块</span>
+          <span className="home-context__label">
+            <BookOpen size={14} />
+            当前词库
+          </span>
           <strong>{bankMeta.title}</strong>
           <p>
             已记住 {bankLearned.toLocaleString()} 词 · 还剩{" "}
             {bankRemaining.toLocaleString()} 词
           </p>
+          <div className="home-context__meter">
+            <span
+              style={{
+                width: `${Math.min(
+                  100,
+                  (bankLearned / Math.max(bankTotal, 1)) * 100,
+                )}%`,
+              }}
+            />
+          </div>
         </div>
+        <button
+          className="home-context__view"
+          onClick={() => onViewBank(learning.bank)}
+          type="button"
+          aria-label={`查看${bankMeta.title}词汇表`}
+        >
+          <List size={17} />
+          <span>词表</span>
+        </button>
       </section>
 
-      <section className="home-hero">
+      <section className="home-hero" ref={heroRef}>
         <div className="hero-lines" aria-hidden="true" />
-        <div className="home-hero__copy">
+        <HomeParticleField />
+        <span className="home-hero__pulse" aria-hidden="true" />
+        <div className="home-hero__top">
           <span className="eyebrow">
-            <Sparkles size={14} /> 今日学习
+            <Sparkles size={14} /> 今日任务
           </span>
-          <h1>{warmupNeeded ? "先唤醒记住的单词" : "先背一轮，再默写一遍"}</h1>
-          <p className="home-hero__progress">
-            <span>
-              {bankMeta.short} · 已记住 {bankLearned.toLocaleString()} /{" "}
-              {bankTotal.toLocaleString()} · 剩余{" "}
-              {bankRemaining.toLocaleString()}
-            </span>
-            <span>累计记住 {totalLearned.toLocaleString()} 个不同单词</span>
-          </p>
-          <div className="hero-actions">
-            <PrimaryButton icon={BookOpen} onClick={onStart}>
+          <span className="home-hero__tag">
+            {currentBatchComplete
+              ? "本轮完成"
+              : currentBatch
+                ? `第 ${currentBatch.round} 轮`
+                : "新词轮次"}
+          </span>
+        </div>
+        <div className="home-hero__body">
+          <div className="home-hero__copy">
+            <h1>
               {warmupNeeded
-                ? "从 5 词热身开始"
+                ? "先做个短热身"
                 : currentBatchComplete
-                  ? "再来一轮新词"
+                  ? "这一轮完成了"
                   : currentBatch
-                    ? "继续本轮背诵"
-                    : "开始背诵新词"}
-            </PrimaryButton>
-            <button
-              className="text-button"
-              onClick={warmupNeeded ? onWarmup : onReview}
-              type="button"
-            >
-              {warmupNeeded ? (
-                <>
-                  <Headphones size={16} /> 热身 {warmupAnswered}/
-                  {warmup?.entries.length || DAILY_WARMUP_SIZE}
-                </>
-              ) : (
-                <>
-                  <RotateCcw size={16} /> 到期复习 {dueCount}
-                </>
-              )}
-            </button>
+                    ? `还差 ${currentBatchRemaining} 个词`
+                    : `今天先背 ${newWordTarget} 个`}
+            </h1>
+            <p>
+              {warmupNeeded
+                ? `从记住的单词里抽 ${warmup?.entries.length || DAILY_WARMUP_SIZE} 个，先听、先选、再拼写。`
+                : currentBatchComplete
+                  ? "本轮已经过关，可以再开一轮，或者把到期复习清掉。"
+                  : "先看词、听发音，再统一默写；拼对才算真正记住。"}
+            </p>
+          </div>
+          <div
+            className="home-round-meter"
+            style={
+              {
+                "--round-progress": `${taskProgress * 3.6}deg`,
+              } as CSSProperties
+            }
+            aria-label={`本轮完成 ${taskProgress}%`}
+          >
+            <div className="home-round-meter__inner">
+              <span>本轮</span>
+              <strong>{currentBatchComplete ? "✓" : taskCompleted}</strong>
+              <small>{currentBatchComplete ? "已完成" : `共 ${taskTotal} 词`}</small>
+            </div>
           </div>
         </div>
-        <div className="level-orbit" aria-label={`当前第 ${activeLevel} 级`}>
-          <div className="level-orbit__sun">
-            <span>LV.</span>
-            <strong>{activeLevel}</strong>
+        <div className="hero-actions">
+          <PrimaryButton
+            icon={BookOpen}
+            onClick={warmupNeeded ? onWarmup : onStart}
+          >
+            {warmupNeeded
+              ? "完成 5 词热身"
+              : currentBatchComplete
+                ? "再来一轮新词"
+                : currentBatch
+                  ? "继续本轮背诵"
+                  : "开始背诵新词"}
+          </PrimaryButton>
+          <button
+            className="text-button"
+            onClick={warmupNeeded ? onStart : onReview}
+            type="button"
+          >
+            {warmupNeeded ? (
+              <>
+                <BookOpen size={16} /> 直接背新词
+              </>
+            ) : (
+              <>
+                <RotateCcw size={16} /> 到期复习 {dueCount}
+              </>
+            )}
+          </button>
+        </div>
+        <div className="home-level-strip">
+          <div>
+            <span>
+              本级 {levelProgress} / {WORDS_PER_LEVEL}
+            </span>
+            <strong>
+              {remaining
+                ? `再记 ${remaining} 词升到 LV.${activeLevel + 1}`
+                : "准备升级"}
+            </strong>
           </div>
-          <div className="level-orbit__ring" />
-          <span className="level-orbit__star">✦</span>
+          <ProgressBar value={(levelProgress / WORDS_PER_LEVEL) * 100} />
         </div>
-      </section>
-
-      <section className="home-progress">
-        <div>
-          <small>本级进度</small>
-          <strong>
-            {levelProgress} / {WORDS_PER_LEVEL}
-          </strong>
-        </div>
-        <ProgressBar value={(levelProgress / WORDS_PER_LEVEL) * 100} />
-        <span>再记 {remaining} 词升级</span>
-      </section>
-
-      <section className="next-level-callout">
-        <span className="next-level-callout__icon">
-          <Flame size={20} />
-        </span>
-        <div>
-          <strong>还需真正记住 {remaining} 个单词</strong>
-          <span>才能升到 LV.{activeLevel + 1}</span>
-        </div>
-        <Trophy size={20} />
       </section>
 
       <section className="quick-stats">
@@ -607,17 +920,17 @@ export function HomeScreen({
         </div>
         <div>
           <span className="stat-icon stat-icon--green">
-            <Headphones size={19} />
+            <RotateCcw size={19} />
           </span>
-          <strong>{warmupAnswered}</strong>
-          <span>今日热身</span>
+          <strong>{dueCount}</strong>
+          <span>待复习</span>
         </div>
         <div>
           <span className="stat-icon stat-icon--blue">
             <Clock3 size={19} />
           </span>
-          <strong>{dueCount}</strong>
-          <span>待复习</span>
+          <strong>{currentBatchComplete ? 0 : currentBatchRemaining}</strong>
+          <span>本轮剩余</span>
         </div>
       </section>
 
@@ -758,16 +1071,11 @@ export function HomeScreen({
         </span>
         <span className="reward-peek__level">
           {nextReward
-            ? `${(nextReward.level - 1) * WORDS_PER_LEVEL} 词`
+            ? `还差 ${wordsToNextReward} 词`
             : "完成"}
         </span>
         <ChevronRight size={19} />
       </button>
-
-      <p className="home-footnote">
-        今日累计新记住 {todayStat?.newWords || 0} 个单词 ·{" "}
-        {learning.records.length} 份奖励记录
-      </p>
     </div>
   )
 }
