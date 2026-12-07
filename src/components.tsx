@@ -325,6 +325,12 @@ export function AuthScreen({
 
   return (
     <main className="auth-page">
+      <div className="auth-stage" aria-hidden="true">
+        <span />
+        <span />
+        <i />
+        <b>FOCUS</b>
+      </div>
       <section className="auth-panel" aria-label="账户登录">
         <div className="auth-brand">
           <BrandMark />
@@ -502,9 +508,9 @@ function HomeParticleField() {
     }
 
     const colors = [
-      "239, 191, 76",
-      "255, 251, 234",
-      "217, 101, 75",
+      "202, 231, 222",
+      "232, 207, 135",
+      "255, 255, 255",
     ]
 
     const draw = () => {
@@ -551,7 +557,7 @@ function HomeParticleField() {
 
       if (pointer.active) {
         context.beginPath()
-        context.strokeStyle = "rgba(255, 231, 164, 0.18)"
+        context.strokeStyle = "rgba(202, 231, 222, 0.2)"
         context.lineWidth = 0.8
         for (const particle of particles) {
           const distance = Math.hypot(
@@ -782,6 +788,12 @@ export function HomeScreen({
         </p>
       </header>
 
+      <div className="home-system-line" aria-hidden="true">
+        <span>DAILY / SYSTEM</span>
+        <i />
+        <span>{String(totalLearned).padStart(4, "0")} WORDS</span>
+      </div>
+
       <section className="home-context" aria-label="今日与当前学习模块">
         <div className="home-context__module">
           <span className="home-context__label">
@@ -817,6 +829,11 @@ export function HomeScreen({
 
       <section className="home-hero" ref={heroRef}>
         <div className="hero-lines" aria-hidden="true" />
+        <div className="home-hero__sculpture" aria-hidden="true">
+          <span />
+          <span />
+          <i />
+        </div>
         <HomeParticleField />
         <span className="home-hero__pulse" aria-hidden="true" />
         <div className="home-hero__top">
@@ -907,6 +924,11 @@ export function HomeScreen({
             </strong>
           </div>
           <ProgressBar value={(levelProgress / WORDS_PER_LEVEL) * 100} />
+        </div>
+        <div className="home-hero__signature" aria-hidden="true">
+          <span>HAPPY WORD</span>
+          <i />
+          <span>FOCUS / REVIEW / MASTERY</span>
         </div>
       </section>
 
@@ -1001,7 +1023,7 @@ export function HomeScreen({
             {totalLearned.toLocaleString()} 词
           </small>
         </div>
-        <div className="bank-grid">
+        <div className="bank-grid bank-grid--orbit">
           {bankEntries.map((key) => {
             const meta = key === "all" ? manifest.all : manifest.banks[key]
             return (
@@ -1719,6 +1741,11 @@ export function StudyCardScreen({
         description={`当前词库：${moduleTitle} · 先看这一轮，再统一默写 · ${index + 1}/${total}`}
         onBack={onBack}
       />
+      <div className="session-command-bar" aria-hidden="true">
+        <span>SESSION / {accent === "us" ? "US" : "UK"}</span>
+        <i />
+        <span>LEARN / {moduleTitle}</span>
+      </div>
       <div className="session-meter">
         <ProgressBar value={(index / Math.max(total, 1)) * 100} />
         <span className="study-step">背诵阶段</span>
@@ -1892,6 +1919,23 @@ export function QuizScreen({
     [],
   )
 
+  useEffect(() => {
+    if (!celebrate) return
+    const previousOverflow = document.body.style.overflow
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault()
+        setCelebrate(false)
+      }
+    }
+    document.body.style.overflow = "hidden"
+    window.addEventListener("keydown", handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [celebrate])
+
   const checkAnswer = (answer = answerText) => {
     if (checked) return
     const result =
@@ -1921,6 +1965,13 @@ export function QuizScreen({
         description={description}
         onBack={onBack}
       />
+      <div className="session-command-bar" aria-hidden="true">
+        <span>SESSION / {accent === "us" ? "US" : "UK"}</span>
+        <i />
+        <span>
+          {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+        </span>
+      </div>
       <div className="session-meter">
         <ProgressBar value={(index / Math.max(total, 1)) * 100} />
         <div className="session-counts">
@@ -2145,7 +2196,14 @@ export function QuizScreen({
         celebrate &&
         kind === "dictation" &&
         createPortal(
-          <div className="spelling-celebration-backdrop">
+          <div
+            className="spelling-celebration-backdrop"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) {
+                setCelebrate(false)
+              }
+            }}
+          >
             <section
               className="spelling-celebration"
               role="dialog"

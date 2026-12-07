@@ -8,12 +8,24 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`brand-mark ${compact ? "brand-mark--compact" : ""}`}>
       <svg viewBox="0 0 128 128" aria-hidden="true">
-        <rect width="128" height="128" rx="28" fill="#f6c453" />
-        <path d="M29 34c12-5 24-4 35 3v58c-11-7-23-8-35-3V34Z" fill="#fffaf0" stroke="#263238" strokeWidth="5" strokeLinejoin="round" />
-        <path d="M99 34c-12-5-24-4-35 3v58c11-7 23-8 35-3V34Z" fill="#fffaf0" stroke="#263238" strokeWidth="5" strokeLinejoin="round" />
-        <path d="M64 37v58" stroke="#263238" strokeWidth="5" />
-        <path d="M42 54h12M42 66h12M75 54h11M75 66h11" stroke="#98a66d" strokeWidth="5" strokeLinecap="round" />
-        <circle cx="91" cy="29" r="11" fill="#e66b4f" stroke="#263238" strokeWidth="4" />
+        <defs>
+          <linearGradient id="brand-surface" x1="18" y1="8" x2="110" y2="120" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#26343B" />
+            <stop offset="1" stopColor="#0A171B" />
+          </linearGradient>
+          <linearGradient id="brand-page" x1="32" y1="32" x2="96" y2="99" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#FFFDF4" />
+            <stop offset="1" stopColor="#DFE9E5" />
+          </linearGradient>
+        </defs>
+        <rect width="128" height="128" rx="28" fill="url(#brand-surface)" />
+        <rect x="7" y="7" width="114" height="114" rx="22" fill="none" stroke="#FFFFFF" strokeOpacity=".12" />
+        <path d="M29 34c12-5 24-4 35 3v58c-11-7-23-8-35-3V34Z" fill="url(#brand-page)" stroke="#071417" strokeWidth="4" strokeLinejoin="round" />
+        <path d="M99 34c-12-5-24-4-35 3v58c11-7 23-8 35-3V34Z" fill="url(#brand-page)" stroke="#071417" strokeWidth="4" strokeLinejoin="round" />
+        <path d="M64 37v58" stroke="#071417" strokeWidth="4" />
+        <path d="M42 54h12M42 66h12M75 54h11M75 66h11" stroke="#4D7770" strokeWidth="4" strokeLinecap="round" />
+        <path d="M85 23h20" stroke="#D8BD72" strokeWidth="6" strokeLinecap="round" />
+        <circle cx="94" cy="32" r="6" fill="#C8E9E0" stroke="#071417" strokeWidth="3" />
       </svg>
       {!compact && <span>{APP_NAME}</span>}
     </div>

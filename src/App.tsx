@@ -178,6 +178,84 @@ export default function App() {
   const authModeInitialized = useRef(false)
   const resumeAttemptedForUser = useRef("")
 
+  useEffect(() => {
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches
+    if (reduceMotion) return
+
+    const selector = [
+      ".home-context",
+      ".quick-stats > div",
+      ".plan-row",
+      ".bank-card",
+      ".bookshelf-entry",
+      ".reward-peek",
+      ".study-card",
+      ".quiz-card",
+      ".book-card",
+      ".settings-section",
+      ".reward-row",
+      ".ability-summary-card",
+      ".calendar-card",
+      ".unit-list",
+    ].join(",")
+    let frame = 0
+    let pending: PointerEvent | null = null
+
+    const applyPointerLight = () => {
+      frame = 0
+      if (!pending) return
+      const target =
+        pending.target instanceof Element
+          ? pending.target.closest<HTMLElement>(selector)
+          : null
+      if (!target) return
+      const rect = target.getBoundingClientRect()
+      const x = Math.max(0, Math.min(rect.width, pending.clientX - rect.left))
+      const y = Math.max(0, Math.min(rect.height, pending.clientY - rect.top))
+      target.style.setProperty("--surface-x", `${(x / rect.width) * 100}%`)
+      target.style.setProperty("--surface-y", `${(y / rect.height) * 100}%`)
+      target.style.setProperty(
+        "--surface-tilt-x",
+        `${(0.5 - y / rect.height) * 2.4}deg`,
+      )
+      target.style.setProperty(
+        "--surface-tilt-y",
+        `${(x / rect.width - 0.5) * 2.8}deg`,
+      )
+    }
+
+    const handlePointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return
+      pending = event
+      if (!frame) frame = window.requestAnimationFrame(applyPointerLight)
+    }
+
+    const resetPointerLight = (event: PointerEvent) => {
+      const target =
+        event.target instanceof Element
+          ? event.target.closest<HTMLElement>(selector)
+          : null
+      if (!target) return
+      if (event.relatedTarget && target.contains(event.relatedTarget as Node)) {
+        return
+      }
+      target.style.removeProperty("--surface-x")
+      target.style.removeProperty("--surface-y")
+      target.style.removeProperty("--surface-tilt-x")
+      target.style.removeProperty("--surface-tilt-y")
+    }
+
+    document.addEventListener("pointermove", handlePointerMove, { passive: true })
+    document.addEventListener("pointerout", resetPointerLight, { passive: true })
+    return () => {
+      window.cancelAnimationFrame(frame)
+      document.removeEventListener("pointermove", handlePointerMove)
+      document.removeEventListener("pointerout", resetPointerLight)
+    }
+  }, [])
+
   const currentUser =
     store.users.find((user) => user.id === store.sessionUserId) || null
   const learning = currentUser?.learning || null
@@ -1405,6 +1483,11 @@ export default function App() {
       : cloudStatus === "error"
         ? "同步失败，点击重试"
         : "正在同步学习记录"
+  const focusMode =
+    screen === "study" ||
+    screen === "daily" ||
+    screen === "summary" ||
+    (screen === "review" && Boolean(training))
   const openCalendar = () => {
     if (screen === "calendar") {
       setScreen(calendarReturnScreen)
@@ -1415,7 +1498,12 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${focusMode ? "app-shell--focus" : ""}`}>
+      <div className="app-ambient" aria-hidden="true">
+        <span />
+        <span />
+        <i />
+      </div>
       <header className="topbar">
         <BrandMark />
         <div className="topbar__account">
