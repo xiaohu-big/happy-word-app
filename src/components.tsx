@@ -2445,6 +2445,8 @@ export function ReviewScreen({
   words,
   moduleTitle,
   dueCount,
+  accent,
+  voiceGender,
   onStart,
   onBack,
 }: {
@@ -2452,14 +2454,33 @@ export function ReviewScreen({
   words: Word[]
   moduleTitle: string
   dueCount: number
+  accent: PronunciationAccent
+  voiceGender: PronunciationGender
   onStart: () => void
   onBack: () => void
 }) {
-  const dueWords = words
-    .filter((word) => isDue(learning.progress[wordKey(learning.bank, word.word)]))
+  const [previewEntry, setPreviewEntry] = useState<{
+    word: Word
+    progress: WordProgress
+  } | null>(null)
+  const dueEntries = words
+    .flatMap((word) => {
+      const progress = learning.progress[wordKey(learning.bank, word.word)]
+      return isDue(progress) && progress ? [{ word, progress }] : []
+    })
+    .sort((left, right) => left.progress.dueAt - right.progress.dueAt)
     .slice(0, 8)
   const batchSize = Math.min(dueCount, REVIEW_BATCH_SIZE)
   const remainingAfterBatch = Math.max(0, dueCount - batchSize)
+  const overdueLabel = (dueAt: number) => {
+    const elapsed = Math.max(0, Date.now() - dueAt)
+    const minutes = Math.floor(elapsed / 60_000)
+    if (minutes < 1) return "刚刚到期"
+    if (minutes < 60) return `${minutes} 分钟前到期`
+    const hours = Math.floor(minutes / 60)
+    if (hours < 24) return `${hours} 小时前到期`
+    return `${Math.floor(hours / 24)} 天前到期`
+  }
 
   return (
     <div className="screen">
@@ -2497,17 +2518,30 @@ export function ReviewScreen({
         <div className="section-heading">
           <div>
             <span className="eyebrow">复习队列</span>
-            <h2>最近到期</h2>
+            <h2>本轮待复习</h2>
           </div>
           <Clock3 size={19} />
         </div>
-        {dueWords.length ? (
+        {dueEntries.length ? (
           <div className="word-list">
-            {dueWords.map((word) => (
-              <div className="word-row" key={word.word}>
-                <strong>{word.word}</strong>
-                <span>{word.meaning}</span>
-              </div>
+            {dueEntries.map(({ word, progress }) => (
+              <button
+                className="word-row word-row--button"
+                key={word.word}
+                onClick={() => setPreviewEntry({ word, progress })}
+                type="button"
+                aria-label={`查看 ${word.word} 的复习详情`}
+              >
+                <span className="word-row__copy">
+                  <strong>{word.word}</strong>
+                  <span>{word.meaning}</span>
+                </span>
+                <span className="word-row__due">
+                  <Clock3 size={13} />
+                  {overdueLabel(progress.dueAt)}
+                </span>
+                <ChevronRight size={17} />
+              </button>
             ))}
           </div>
         ) : (
@@ -2518,6 +2552,68 @@ export function ReviewScreen({
           />
         )}
       </section>
+
+      {previewEntry && (
+        <Modal
+          title="复习单词"
+          onClose={() => setPreviewEntry(null)}
+          footer={
+            <>
+              <SecondaryButton onClick={() => setPreviewEntry(null)}>
+                先看看
+              </SecondaryButton>
+              <PrimaryButton
+                icon={RotateCcw}
+                onClick={() => {
+                  setPreviewEntry(null)
+                  onStart()
+                }}
+              >
+                开始复习
+              </PrimaryButton>
+            </>
+          }
+        >
+          <div className="review-word-preview">
+            <span className="eyebrow">本轮待复习</span>
+            <h2>{previewEntry.word.word}</h2>
+            <div className="review-word-preview__voice">
+              {previewEntry.word.phonetic && (
+                <span className="phonetic">{previewEntry.word.phonetic}</span>
+              )}
+              <PronunciationButton
+                word={previewEntry.word.word}
+                accent={accent}
+                voiceGender={voiceGender}
+              />
+            </div>
+            <p>{previewEntry.word.meaning}</p>
+            {previewEntry.word.example && (
+              <div className="example">
+                <div className="example__sentence">
+                  <strong>{previewEntry.word.example}</strong>
+                  <PronunciationButton
+                    word={previewEntry.word.example}
+                    mode="sentence"
+                    accent={accent}
+                    voiceGender={voiceGender}
+                    className="speaker-button speaker-button--sentence"
+                    iconSize={15}
+                  />
+                </div>
+                {previewEntry.word.exampleCn && (
+                  <span>{previewEntry.word.exampleCn}</span>
+                )}
+              </div>
+            )}
+            <div className="review-word-preview__time">
+              <Clock3 size={15} />
+              {overdueLabel(previewEntry.progress.dueAt)}
+              <span>复习后会自动安排下次出现时间</span>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

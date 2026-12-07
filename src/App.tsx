@@ -1592,6 +1592,8 @@ export default function App() {
             words={activeWords}
             moduleTitle={bankTitle}
             dueCount={dueCount}
+            accent={currentUser.accent}
+            voiceGender={currentUser.voiceGender}
             onStart={startReview}
             onBack={() => setScreen("home")}
           />

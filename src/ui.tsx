@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react"
 import { ChevronLeft, X } from "lucide-react"
 import type { ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { APP_NAME } from "./config"
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
@@ -35,7 +36,7 @@ export function PageHeader({ title, description, onBack, action }: { title: stri
 }
 
 export function Modal({ title, children, onClose, footer, tone = "paper" }: { title: string; children: ReactNode; onClose?: () => void; footer?: ReactNode; tone?: "paper" | "reward" | "danger" }) {
-  return (
+  return createPortal(
     <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.() }}>
       <section className={`modal modal--${tone}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal__top">
@@ -45,7 +46,8 @@ export function Modal({ title, children, onClose, footer, tone = "paper" }: { ti
         <div className="modal__body">{children}</div>
         {footer && <footer className="modal__footer">{footer}</footer>}
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

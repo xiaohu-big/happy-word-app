@@ -6353,6 +6353,140 @@ p {
   }
 }
 
+/* Review queue details */
+.word-row--button {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 11px;
+  color: var(--ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.word-row--button:hover {
+  color: var(--green-deep);
+  background: #f5f8f6;
+}
+
+.word-row__copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.word-row__copy strong {
+  overflow-wrap: anywhere;
+}
+
+.word-row__copy > span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.word-row__due {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  color: #6d7973;
+  font-size: 9px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.word-row--button > svg {
+  color: #89958f;
+}
+
+.review-word-preview {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+
+.review-word-preview h2 {
+  margin: 2px 0 5px;
+  color: var(--green-deep);
+  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  font-size: 42px;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.review-word-preview__voice {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.review-word-preview > p {
+  width: 100%;
+  margin: 15px 0 0;
+  padding: 13px;
+  color: #334840;
+  background: #f4f7f5;
+  border: 1px solid #e0e6e2;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.review-word-preview .example {
+  width: 100%;
+  margin-top: 10px;
+  text-align: left;
+}
+
+.review-word-preview__time {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 13px;
+  color: #65746d;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.review-word-preview__time span {
+  width: 100%;
+  color: #839089;
+  font-weight: 500;
+}
+
+@media (max-width: 390px) {
+  .word-row--button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .word-row__due {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .word-row--button > svg {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .review-word-preview h2 {
+    font-size: 36px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
