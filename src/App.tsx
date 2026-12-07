@@ -29,7 +29,11 @@ import {
   SummaryScreen,
   VocabularyScreen,
 } from "./components"
-import { REWARD_MILESTONES, WORDS_PER_LEVEL } from "./config"
+import {
+  REVIEW_BATCH_SIZE,
+  REWARD_MILESTONES,
+  WORDS_PER_LEVEL,
+} from "./config"
 import { createRewardRecord, sendRewardEmail } from "./email"
 import {
   ensureNewWordBatch,
@@ -51,6 +55,11 @@ import {
   usernameKey,
   verifyPassword,
 } from "./state"
+import {
+  clearTrainingSession,
+  loadTrainingSession,
+  saveTrainingSession,
+} from "./trainingSession"
 import type {
   AppStore,
   BankKey,
@@ -170,6 +179,7 @@ export default function App() {
   const toastTimer = useRef<number | undefined>(undefined)
   const rewardBusy = useRef(false)
   const authModeInitialized = useRef(false)
+  const resumeAttemptedForUser = useRef("")
 
   const currentUser =
     store.users.find((user) => user.id === store.sessionUserId) || null
@@ -269,6 +279,42 @@ export default function App() {
   useEffect(() => {
     saveStore(store)
   }, [store])
+
+  useEffect(() => {
+    if (!currentUser || !training) return
+    if (
+      screen !== "study" &&
+      screen !== "review" &&
+      screen !== "summary"
+    ) {
+      return
+    }
+    saveTrainingSession(
+      currentUser.id,
+      currentUser.learning.bank,
+      screen,
+      training,
+    )
+  }, [
+    currentUser?.id,
+    currentUser?.learning.bank,
+    screen,
+    training,
+  ])
+
+  useEffect(() => {
+    if (!currentUser || !catalog) return
+    if (resumeAttemptedForUser.current === currentUser.id) return
+    resumeAttemptedForUser.current = currentUser.id
+    const stored = loadTrainingSession(currentUser.id)
+    if (!stored || stored.bank !== currentUser.learning.bank) return
+    setTraining(stored.session)
+    setScreen(stored.session.completedAt ? "summary" : stored.screen)
+  }, [
+    catalog,
+    currentUser?.id,
+    currentUser?.learning.bank,
+  ])
 
   useEffect(() => {
     let cancelled = false
@@ -620,6 +666,21 @@ export default function App() {
 
   const startTraining = (mode: "study" | "review") => {
     if (!currentUser || !catalog || !learning) return
+    if (training && !training.completedAt && training.mode === mode) {
+      setScreen(mode)
+      return
+    }
+    const storedSession = loadTrainingSession(currentUser.id)
+    if (
+      storedSession &&
+      !storedSession.session.completedAt &&
+      storedSession.bank === learning.bank &&
+      storedSession.session.mode === mode
+    ) {
+      setTraining(storedSession.session)
+      setScreen(mode)
+      return
+    }
     const pool = wordsForBank(catalog, learning.bank)
     const reviewBacklog = countDueWords(learning, catalog)
     const newWordTarget = getAdaptiveNewWordLimit(reviewBacklog)
@@ -695,7 +756,9 @@ export default function App() {
       return
     }
     const selected =
-      mode === "study" ? candidates : shuffle(candidates).slice(0, 20)
+      mode === "study"
+        ? candidates
+        : shuffle(candidates).slice(0, REVIEW_BATCH_SIZE)
     const items = selected.map((word) => ({
       wordKey: wordKey(learning.bank, word.word),
       kind:
@@ -717,6 +780,8 @@ export default function App() {
       initialLearnedCount: getUniqueLearnedCount(learning.learned),
       newWordTarget: mode === "study" ? selected.length : 0,
       startedAt: Date.now(),
+      reason: mode === "review" ? "due" : undefined,
+      drafts: {},
     })
     setScreen(mode)
   }
@@ -787,6 +852,7 @@ export default function App() {
       initialLearnedCount: getUniqueLearnedCount(learning.learned),
       newWordTarget: selected.length,
       startedAt: Date.now(),
+      drafts: {},
     })
     setScreen("study")
   }
@@ -927,6 +993,8 @@ export default function App() {
         !correct &&
         !item.isRetry &&
         !current.retryKeys.includes(item.wordKey)
+      const drafts = { ...(current.drafts || {}) }
+      delete drafts[current.index]
       const masteredKeys =
         isSpellingPass && !current.masteredKeys.includes(item.wordKey)
           ? [...current.masteredKeys, item.wordKey]
@@ -962,6 +1030,7 @@ export default function App() {
             answeredAt: Date.now(),
           },
         ],
+        drafts,
       }
     })
     if (reached.length) {
@@ -977,6 +1046,19 @@ export default function App() {
     )
   }
 
+  const updateTrainingDraft = (answer: string) => {
+    setTraining((current) => {
+      if (!current || current.phase !== "dictation") return current
+      return {
+        ...current,
+        drafts: {
+          ...(current.drafts || {}),
+          [current.index]: answer,
+        },
+      }
+    })
+  }
+
   const advanceTraining = () => {
     if (!training) return
     if (
@@ -985,12 +1067,49 @@ export default function App() {
       return
     }
     if (training.index >= training.items.length - 1) {
+      setTraining((current) =>
+        current
+          ? { ...current, completedAt: current.completedAt || Date.now() }
+          : current,
+      )
       setScreen("summary")
       return
     }
     setTraining((current) =>
       current ? { ...current, index: current.index + 1 } : current,
     )
+  }
+
+  const startMistakePractice = (wordKeys: string[]) => {
+    if (!currentUser || !catalog || !learning) return
+    const uniqueKeys = [...new Set(wordKeys)].filter((key) =>
+      catalog.wordByProgressKey.has(key),
+    )
+    if (!uniqueKeys.length) return
+    const hasUnmasteredWords = uniqueKeys.some(
+      (key) => !learning.learned.includes(key),
+    )
+    setTraining({
+      mode: hasUnmasteredWords ? "study" : "review",
+      phase: "dictation",
+      reason: "mistakes",
+      items: uniqueKeys.map((key) => ({
+        wordKey: key,
+        kind: "dictation" as const,
+      })),
+      index: 0,
+      correct: 0,
+      wrong: 0,
+      results: [],
+      retryKeys: [],
+      masteredKeys: [],
+      viewedIndexes: [],
+      initialLearnedCount: getUniqueLearnedCount(learning.learned),
+      newWordTarget: 0,
+      startedAt: Date.now(),
+      drafts: {},
+    })
+    setScreen(hasUnmasteredWords ? "study" : "review")
   }
 
   const answerWarmup = (correct: boolean, answer: string) => {
@@ -1132,6 +1251,7 @@ export default function App() {
 
   const logout = () => {
     if (!currentUser) return
+    resumeAttemptedForUser.current = ""
     setStore((current) => ({
       ...current,
       sessionUserId: null,
@@ -1145,6 +1265,7 @@ export default function App() {
 
   const resetLearning = () => {
     if (!currentUser) return
+    clearTrainingSession(currentUser.id)
     updateLearning(currentUser.id, () => ({
       bank: "gaokao",
       progress: {},
@@ -1418,8 +1539,14 @@ export default function App() {
           trainingItem && (
             <QuizScreen
               key={`study-${training.startedAt}-${training.index}`}
-              title="默写新词"
-              description={`${bankTitle} · 中文释义写英文 · ${training.index + 1}/${training.items.length}`}
+              title={
+                training.reason === "mistakes" ? "错词重练" : "默写新词"
+              }
+              description={`${bankTitle} · ${
+                training.reason === "mistakes"
+                  ? "拼写巩固"
+                  : "中文释义写英文"
+              } · ${training.index + 1}/${training.items.length}`}
               word={trainingWord}
               kind={trainingItem.kind}
               isRetry={trainingItem.isRetry}
@@ -1432,6 +1559,8 @@ export default function App() {
               known={training.correct}
               wrong={training.wrong}
               initialAnswer={trainingAnswer}
+              initialDraft={training.drafts?.[training.index]}
+              onDraftChange={updateTrainingDraft}
               onAnswer={answerTraining}
               onPrevious={previousTraining}
               onAdvance={advanceTraining}
@@ -1454,8 +1583,12 @@ export default function App() {
         {screen === "review" && training && trainingWord && trainingItem && (
           <QuizScreen
             key={`review-${training.startedAt}-${training.index}`}
-            title="间隔复习"
-            description={`${bankTitle} · ${training.index + 1}/${training.items.length} · 混合题型`}
+            title={
+              training.reason === "mistakes" ? "错词重练" : "间隔复习"
+            }
+            description={`${bankTitle} · ${training.index + 1}/${training.items.length} · ${
+              training.reason === "mistakes" ? "拼写巩固" : "混合题型"
+            }`}
             word={trainingWord}
             kind={trainingItem.kind}
             isRetry={trainingItem.isRetry}
@@ -1468,6 +1601,8 @@ export default function App() {
             known={training.correct}
             wrong={training.wrong}
             initialAnswer={trainingAnswer}
+            initialDraft={training.drafts?.[training.index]}
+            onDraftChange={updateTrainingDraft}
             onAnswer={answerTraining}
             onPrevious={previousTraining}
             onAdvance={advanceTraining}
@@ -1516,12 +1651,20 @@ export default function App() {
             totalLearned={totalLearned}
             activeLevel={activeLevel}
             onHome={() => {
+              clearTrainingSession(currentUser.id)
               setTraining(null)
               setScreen("home")
             }}
             onReview={() => {
+              clearTrainingSession(currentUser.id)
               setTraining(null)
               setScreen("review")
+            }}
+            onRetryMistakes={() => {
+              const mistakeKeys = training.results
+                .filter((result) => !result.correct || result.skipped)
+                .map((result) => result.wordKey)
+              startMistakePractice(mistakeKeys)
             }}
           />
         )}
@@ -1561,6 +1704,9 @@ export default function App() {
               key={item.id}
               className={active ? "active" : ""}
               onClick={() => {
+                if (training?.completedAt && currentUser) {
+                  clearTrainingSession(currentUser.id)
+                }
                 if (item.id === "home") {
                   setTraining(null)
                   setScreen("home")

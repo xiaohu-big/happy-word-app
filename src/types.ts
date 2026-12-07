@@ -219,6 +219,7 @@ export interface TrainingResult {
 export interface TrainingSession {
   mode: "study" | "review"
   phase: "learn" | "dictation"
+  reason?: "due" | "mistakes" | "stubborn"
   items: TrainingItem[]
   index: number
   correct: number
@@ -230,4 +231,6 @@ export interface TrainingSession {
   initialLearnedCount: number
   newWordTarget: number
   startedAt: number
+  completedAt?: number
+  drafts?: Record<number, string>
 }

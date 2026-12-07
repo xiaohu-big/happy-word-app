@@ -37,6 +37,7 @@ import {
   APP_NAME,
   DAILY_NEW_WORD_LIMIT,
   DAILY_WARMUP_SIZE,
+  REVIEW_BATCH_SIZE,
   REWARD_MILESTONES,
   STUBBORN_WRONG_THRESHOLD,
   WORDS_PER_LEVEL,
@@ -72,6 +73,7 @@ import type {
 import {
   abilityForExercise,
   getMeaningChoices,
+  getSpellingDiff,
   getUniqueLearnedCount,
   isAnswerCorrect,
   isDue,
@@ -1505,6 +1507,8 @@ export function QuizScreen({
   known,
   wrong,
   initialAnswer,
+  initialDraft,
+  onDraftChange,
   onAnswer,
   onPrevious,
   onAdvance,
@@ -1529,13 +1533,17 @@ export function QuizScreen({
     correct: boolean
     skipped?: boolean
   }
+  initialDraft?: string
+  onDraftChange?: (answer: string) => void
   onAnswer: (correct: boolean, answer: string, skipped?: boolean) => void
   onPrevious: () => void
   onAdvance: () => void
   onBack: () => void
   finalLabel?: string
 }) {
-  const [answerText, setAnswerText] = useState(initialAnswer?.answer || "")
+  const [answerText, setAnswerText] = useState(
+    initialAnswer?.answer || initialDraft || "",
+  )
   const [selectedMeaning, setSelectedMeaning] = useState(
     kind === "dictation" ? "" : initialAnswer?.answer || "",
   )
@@ -1549,6 +1557,13 @@ export function QuizScreen({
   )
   const isLast = index >= total - 1
   const activeAbility = abilityForExercise(kind)
+  const spellingDiff = useMemo(
+    () =>
+      kind === "dictation" && checked && !correct && !skipped
+        ? getSpellingDiff(answerText, word.word)
+        : null,
+    [answerText, checked, correct, kind, skipped, word.word],
+  )
   const fireworkParticles = useMemo(
     () =>
       Array.from({ length: 42 }, (_, particleIndex) => {
@@ -1676,7 +1691,11 @@ export function QuizScreen({
               英文拼写
               <input
                 value={answerText}
-                onChange={(event) => setAnswerText(event.target.value)}
+                onChange={(event) => {
+                  const nextAnswer = event.target.value
+                  setAnswerText(nextAnswer)
+                  onDraftChange?.(nextAnswer)
+                }}
                 placeholder="输入完整英文单词"
                 autoCapitalize="none"
                 autoCorrect="off"
@@ -1755,6 +1774,37 @@ export function QuizScreen({
                     isRetry ? "复现仍未掌握，已保留到下次复习。" : "本轮末尾会再复现一次。"
                   }`}
             </p>
+            {spellingDiff && (
+              <div className="spelling-diff" aria-label="拼写逐字母对照">
+                <div>
+                  <span>正确拼写</span>
+                  <code>
+                    {spellingDiff.expected.map((part, partIndex) => (
+                      <mark
+                        key={`${part.text}-${partIndex}`}
+                        className={part.changed ? "changed" : ""}
+                      >
+                        {part.text}
+                      </mark>
+                    ))}
+                  </code>
+                </div>
+                <div>
+                  <span>你的拼写</span>
+                  <code>
+                    {spellingDiff.answer.map((part, partIndex) => (
+                      <mark
+                        key={`${part.text}-${partIndex}`}
+                        className={part.changed ? "changed" : ""}
+                      >
+                        {part.text}
+                      </mark>
+                    ))}
+                  </code>
+                </div>
+                <small>标红处是漏写、多写或写错的字母。</small>
+              </div>
+            )}
             {word.example && (
               <div className="example">
                 <div className="example__sentence">
@@ -1853,6 +1903,7 @@ export function SummaryScreen({
   activeLevel,
   onHome,
   onReview,
+  onRetryMistakes,
 }: {
   session: TrainingSession
   learning: LearningData
@@ -1864,6 +1915,7 @@ export function SummaryScreen({
   activeLevel: number
   onHome: () => void
   onReview: () => void
+  onRetryMistakes: () => void
 }) {
   const initialResults = session.results.filter((result) => !result.isRetry)
   const retryResults = session.results.filter((result) => result.isRetry)
@@ -1872,6 +1924,11 @@ export function SummaryScreen({
     (result) => !result.correct && !result.skipped,
   ).length
   const retryPassed = retryResults.filter((result) => result.correct).length
+  const practiceWordCount = new Set(
+    initialResults
+      .filter((result) => !result.correct || result.skipped)
+      .map((result) => result.wordKey),
+  ).size
   const newlyMastered = Math.max(
     0,
     getUniqueLearnedCount(learning.learned) - session.initialLearnedCount,
@@ -1921,7 +1978,11 @@ export function SummaryScreen({
       <PageHeader
         title="本轮结算"
         description={`${moduleTitle} · ${
-          session.mode === "study" ? "新词学习" : "间隔复习"
+          session.reason === "mistakes"
+            ? "错词重练"
+            : session.mode === "study"
+              ? "新词学习"
+              : "间隔复习"
         }`}
         onBack={onHome}
       />
@@ -2058,6 +2119,11 @@ export function SummaryScreen({
         <PrimaryButton icon={Check} onClick={onHome} full>
           回到今日
         </PrimaryButton>
+        {practiceWordCount > 0 && (
+          <SecondaryButton icon={RotateCcw} onClick={onRetryMistakes} full>
+            重练本轮 {practiceWordCount} 个易错词
+          </SecondaryButton>
+        )}
         <SecondaryButton icon={RotateCcw} onClick={onReview} full>
           查看复习任务
         </SecondaryButton>
@@ -2084,6 +2150,8 @@ export function ReviewScreen({
   const dueWords = words
     .filter((word) => isDue(learning.progress[wordKey(learning.bank, word.word)]))
     .slice(0, 8)
+  const batchSize = Math.min(dueCount, REVIEW_BATCH_SIZE)
+  const remainingAfterBatch = Math.max(0, dueCount - batchSize)
 
   return (
     <div className="screen">
@@ -2099,9 +2167,14 @@ export function ReviewScreen({
           <h2>{dueCount ? "现在适合过一遍" : "今天的复习清空了"}</h2>
           <p>
             {dueCount
-              ? "完成复习后，系统会按答题结果安排下一次出现时间。"
+              ? `每批最多 ${REVIEW_BATCH_SIZE} 个，完成复习后会自动安排下一次出现时间。`
               : "新词记住后，这里会自动出现后续复习任务。"}
           </p>
+          {dueCount > REVIEW_BATCH_SIZE && (
+            <small className="review-batch-note">
+              本批 {batchSize} 个，完成后还剩 {remainingAfterBatch} 个可继续。
+            </small>
+          )}
         </div>
       </section>
       <PrimaryButton
@@ -2110,7 +2183,7 @@ export function ReviewScreen({
         disabled={!dueCount}
         full
       >
-        {dueCount ? "开始复习" : "暂时没有任务"}
+        {dueCount ? `开始本批复习 · ${batchSize} 词` : "暂时没有任务"}
       </PrimaryButton>
       <section className="section-block section-block--spaced">
         <div className="section-heading">

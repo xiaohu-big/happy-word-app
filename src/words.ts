@@ -156,6 +156,78 @@ export const getBankLearnedCount = (
 export const isAnswerCorrect = (answer: string, expected: string) =>
   normalizeSpelling(answer) === normalizeSpelling(expected)
 
+export interface SpellingDiffPart {
+  text: string
+  changed: boolean
+}
+
+export interface SpellingDiff {
+  expected: SpellingDiffPart[]
+  answer: SpellingDiffPart[]
+}
+
+const groupFlaggedCharacters = (
+  value: string,
+  matchedIndexes: Set<number>,
+): SpellingDiffPart[] =>
+  Array.from(value).reduce<SpellingDiffPart[]>((parts, character, index) => {
+    const changed = !matchedIndexes.has(index)
+    const previous = parts[parts.length - 1]
+    if (previous && previous.changed === changed) {
+      previous.text += character
+      return parts
+    }
+    parts.push({ text: character, changed })
+    return parts
+  }, [])
+
+export const getSpellingDiff = (
+  answer: string,
+  expected: string,
+): SpellingDiff => {
+  const actual = normalizeSpelling(answer)
+  const target = normalizeSpelling(expected)
+  const rows = target.length + 1
+  const columns = actual.length + 1
+  const lengths = Array.from({ length: rows }, () =>
+    Array<number>(columns).fill(0),
+  )
+
+  for (let row = 1; row < rows; row += 1) {
+    for (let column = 1; column < columns; column += 1) {
+      lengths[row][column] =
+        target[row - 1] === actual[column - 1]
+          ? lengths[row - 1][column - 1] + 1
+          : Math.max(
+              lengths[row - 1][column],
+              lengths[row][column - 1],
+            )
+    }
+  }
+
+  const expectedMatches = new Set<number>()
+  const answerMatches = new Set<number>()
+  let row = target.length
+  let column = actual.length
+  while (row > 0 && column > 0) {
+    if (target[row - 1] === actual[column - 1]) {
+      expectedMatches.add(row - 1)
+      answerMatches.add(column - 1)
+      row -= 1
+      column -= 1
+    } else if (lengths[row - 1][column] >= lengths[row][column - 1]) {
+      row -= 1
+    } else {
+      column -= 1
+    }
+  }
+
+  return {
+    expected: groupFlaggedCharacters(target, expectedMatches),
+    answer: groupFlaggedCharacters(actual, answerMatches),
+  }
+}
+
 export const getNextDue = (stage: number, from = Date.now()) => {
   const delays = [10 * 60_000, dayMs, 3 * dayMs, 7 * dayMs, 14 * dayMs, 30 * dayMs]
   return from + delays[Math.min(stage, delays.length - 1)]
