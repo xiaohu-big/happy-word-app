@@ -1,5 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
+import { execFileSync, spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -24,6 +25,11 @@ const output = path.resolve(readArg("output", DEFAULT_OUTPUT))
 const limit = Number(readArg("limit", "1200"))
 const concurrency = Math.max(1, Number(readArg("concurrency", "5")))
 const budgetMinutes = Math.max(1, Number(readArg("budget-minutes", "45")))
+const checkpointEvery = Math.max(
+  0,
+  Number(readArg("checkpoint-every", "0")),
+)
+const checkpointBranch = readArg("checkpoint-branch", "").trim()
 const requestedVoices = readArg(
   "voices",
   "uk-female,uk-male,us-female,us-male",
@@ -107,9 +113,9 @@ for (const file of wordFiles) {
 }
 
 const tasks = []
-for (const voiceName of requestedVoices) {
-  const voice = voices[voiceName]
-  for (const phrase of phraseTasks) {
+for (const phrase of phraseTasks) {
+  for (const voiceName of requestedVoices) {
+    const voice = voices[voiceName]
     const delivery =
       phrase.mode === "sentence"
         ? sentenceDelivery(phrase.text)
@@ -128,9 +134,15 @@ for (const voiceName of requestedVoices) {
   }
 }
 
-const pending = tasks.filter(
-  (task) => !fs.existsSync(path.join(output, task.relativePath)),
-)
+const pending = []
+let generatedAtStart = 0
+for (const task of tasks) {
+  if (fs.existsSync(path.join(output, task.relativePath))) {
+    generatedAtStart += 1
+  } else {
+    pending.push(task)
+  }
+}
 const selected = pending.slice(0, limit)
 const startedAt = Date.now()
 const deadline = startedAt + budgetMinutes * 60_000
@@ -139,6 +151,88 @@ let completed = 0
 let failed = 0
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const writeCacheMetadata = (status) => {
+  fs.mkdirSync(output, { recursive: true })
+  fs.writeFileSync(
+    path.join(output, "README.md"),
+    [
+      "# Generated pronunciation cache",
+      "",
+      "This branch is generated automatically for 今日有芬.",
+      "Files are addressed by content hash and are not edited by hand.",
+      "",
+    ].join("\n"),
+  )
+  fs.writeFileSync(
+    path.join(output, "enabled.json"),
+    `${JSON.stringify({
+      version: 1,
+      updatedAt: new Date().toISOString(),
+    })}\n`,
+  )
+  fs.writeFileSync(
+    path.join(output, "state.json"),
+    `${JSON.stringify(
+      {
+        updatedAt: new Date().toISOString(),
+        status,
+        taskTotal: tasks.length,
+        voiceOrder: requestedVoices,
+        generatedFiles: generatedAtStart + completed,
+        processedThisRun: completed + failed,
+        selectedThisRun: selected.length,
+        failedThisRun: failed,
+      },
+      null,
+      2,
+    )}\n`,
+  )
+}
+
+const runGit = (args) =>
+  execFileSync("git", args, {
+    cwd: output,
+    stdio: "inherit",
+    timeout: 120_000,
+  })
+
+const pushCheckpoint = (status) => {
+  writeCacheMetadata(status)
+  if (!checkpointEvery || !checkpointBranch) return
+
+  const paths = ["README.md", "enabled.json", "state.json"]
+  if (fs.existsSync(path.join(output, "audio"))) paths.push("audio")
+  runGit(["add", ...paths])
+  const diff = spawnSync("git", ["diff", "--cached", "--quiet"], {
+    cwd: output,
+  })
+  if (diff.status === 0) return
+
+  runGit([
+    "commit",
+    "-m",
+    `chore: cache pronunciation checkpoint (${generatedAtStart + completed}/${tasks.length})`,
+  ])
+
+  let lastError
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      runGit(["push", "origin", `HEAD:${checkpointBranch}`])
+      console.log(
+        `checkpoint pushed: ${generatedAtStart + completed}/${tasks.length}`,
+      )
+      return
+    } catch (error) {
+      lastError = error
+      console.error(`checkpoint push attempt ${attempt} failed`)
+      if (attempt < 3) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2_000)
+      }
+    }
+  }
+  throw lastError
+}
 
 const generateAudio = async (task) => {
   const response = await fetch(NEURAL_ENDPOINT, {
@@ -218,24 +312,13 @@ const worker = async () => {
         `progress ${completed + failed}/${selected.length}; ok=${completed}; failed=${failed}`,
       )
     }
+    if (checkpointEvery && (completed + failed) % checkpointEvery === 0) {
+      pushCheckpoint("running")
+    }
   }
 }
 
-fs.mkdirSync(output, { recursive: true })
-fs.writeFileSync(
-  path.join(output, "README.md"),
-  [
-    "# Generated pronunciation cache",
-    "",
-    "This branch is generated automatically for 今日有芬.",
-    "Files are addressed by content hash and are not edited by hand.",
-    "",
-  ].join("\n"),
-)
-fs.writeFileSync(
-  path.join(output, "enabled.json"),
-  `${JSON.stringify({ version: 1, updatedAt: new Date().toISOString() })}\n`,
-)
+writeCacheMetadata("starting")
 
 console.log(
   JSON.stringify(
@@ -254,37 +337,16 @@ console.log(
 )
 
 await Promise.all(Array.from({ length: concurrency }, () => worker()))
-
-const audioRoot = path.join(output, "audio")
-const indexRoot = path.join(output, "index")
-fs.mkdirSync(indexRoot, { recursive: true })
-if (fs.existsSync(audioRoot)) {
-  for (const directory of fs.readdirSync(audioRoot, { withFileTypes: true })) {
-    if (!directory.isDirectory()) continue
-    const files = fs
-      .readdirSync(path.join(audioRoot, directory.name))
-      .filter((name) => name.endsWith(".mp3"))
-      .map((name) => name.slice(0, -4))
-      .sort()
-    fs.writeFileSync(
-      path.join(indexRoot, `${directory.name}.json`),
-      `${JSON.stringify(files)}\n`,
-    )
-  }
-}
-
-const state = {
-  updatedAt: new Date().toISOString(),
-  taskTotal: tasks.length,
-  voiceOrder: requestedVoices,
-  generatedFiles: tasks.filter((task) =>
-    fs.existsSync(path.join(output, task.relativePath)),
-  ).length,
-  indexFiles: fs.readdirSync(indexRoot).length,
-  failedThisRun: failed,
-}
-fs.writeFileSync(
-  path.join(output, "state.json"),
-  `${JSON.stringify(state, null, 2)}\n`,
+pushCheckpoint("complete")
+console.log(
+  JSON.stringify(
+    {
+      generatedFiles: generatedAtStart + completed,
+      taskTotal: tasks.length,
+      completed,
+      failed,
+    },
+    null,
+    2,
+  ),
 )
-console.log(JSON.stringify({ state, completed, failed }, null, 2))

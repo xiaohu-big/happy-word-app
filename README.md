@@ -61,7 +61,7 @@ npm run build
 - 北师大版真实单元目录和词条来自出版社公开的 `Vocabulary in Each Unit` 页面，MIT 开源项目 `C3H3-AI/vocab-wordbank` 用于补齐音标和释义。书架卡片会明确标注教材版本。
 - 多词性例句通过 `scripts/enrich-word-senses.py` 离线生成，Oxford learner 页面只提取学习所需的一条短例句及出处，不保存完整词典页面；缓存位于本地 `.tmp-senses/`。
 - 重新生成词库后运行 `npm run senses` 可按已有缓存补齐词性例句；首次运行会逐个请求并缓存牛津页面。
-- `scripts/build-static-audio-cache.mjs` 会生成内容寻址的静态音频，GitHub Actions 每 6 小时向独立的 `audio-cache` 分支提交下一批，应用通过 jsDelivr 优先读取。该分支不会触发 GitHub Pages 主站重新部署。
+- `scripts/build-static-audio-cache.mjs` 会生成内容寻址的静态音频，GitHub Actions 每 2 小时向独立的 `audio-cache` 分支提交下一批，并每约 200 个音频推送一次检查点。四种声音交错生成，应用通过 jsDelivr 优先读取；该分支不会触发 GitHub Pages 主站重新部署。
 
 ## 部署
 

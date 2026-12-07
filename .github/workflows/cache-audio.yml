@@ -7,7 +7,7 @@ on:
       - "scripts/build-static-audio-cache.mjs"
       - ".github/workflows/cache-audio.yml"
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 */2 * * *"
   workflow_dispatch:
 
 permissions:
@@ -46,21 +46,14 @@ jobs:
 
       - name: Generate next audio batch
         run: |
+          cd .audio-cache
+          git config user.name "happy-word-audio-bot"
+          git config user.email "actions@users.noreply.github.com"
+          cd ..
           node scripts/build-static-audio-cache.mjs \
             --output .audio-cache \
             --limit 1600 \
             --concurrency 5 \
-            --budget-minutes 42
-
-      - name: Commit cache progress
-        run: |
-          cd .audio-cache
-          git config user.name "happy-word-audio-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add README.md enabled.json state.json audio index
-          if git diff --cached --quiet; then
-            echo "No new audio files"
-            exit 0
-          fi
-          git commit -m "chore: cache pronunciation batch"
-          git push origin HEAD:audio-cache
+            --budget-minutes 42 \
+            --checkpoint-every 200 \
+            --checkpoint-branch audio-cache
