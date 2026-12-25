@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T06:26:56.162Z",
+  "updatedAt": "2026-12-25T06:27:32.542Z",
   "status": "running",
   "taskTotal": 142488,
   "voiceOrder": [
@@ -8,8 +8,8 @@
     "us-female",
     "us-male"
   ],
-  "generatedFiles": 53693,
-  "processedThisRun": 1000,
+  "generatedFiles": 53694,
+  "processedThisRun": 1200,
   "selectedThisRun": 1600,
-  "failedThisRun": 999
+  "failedThisRun": 1198
 }
